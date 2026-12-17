@@ -1,0 +1,40 @@
+; Общие константы: слоты, страницы памяти, регистры Next, цвета ULA.
+
+SLOT_0:			equ	#50
+SLOT_1:			equ	#51
+SLOT_2:			equ	#52
+SLOT_3:			equ	#53
+SLOT_6:			equ	#56
+SLOT_7:			equ	#57
+
+; Страницы по 8K. Next 1 МБ: #00-#5F. Код запуска - #8100, страницы #04-#05 (слоты 4-5).
+ROM0_PAGE:		equ	#06	; 2 стр: RAM в слотах 0-1: векторы, буферы звука (rom0.asm)
+ULA_PAGE:		equ	#0E	; 1 стр: экран ULA (банк 7), слот 2
+BBK_PAGE:		equ	#10	; 1 стр: код игры (byteback/byteback.asm), слот 6
+BBK_MAP_PAGE:		equ	#11	; 1 стр: лабиринт (maze.asm), слот 3
+BBK_GFX_PAGE:		equ	#12	; 1 стр: заставка, шрифт, тексты описания (title.asm), слот 3
+BBK_PIC_PAGE:		equ	#13	; 2 стр: спрайты, слот 3; в конце второй - звуки (fx.asm), слот 7
+BBK_MUS_PAGE:		equ	#15	; 1 стр: музыка заставки и её буферы (music.asm), слот 7
+; дальше, с #16 по #5F, свободно
+
+LAYER_ORDER:		equ	#15		; nextreg: sprites, layers order, sprite clip
+LAYERS_GAME:		equ	%00101011	; S U L, sprites on and clipped over the border; bit 6 = 0: later sprite on top
+
+; --- цвета ULA: INK_* + PAPER_* (+ BRIGHT) ---
+INK_BLACK:		equ	0
+INK_BLUE:		equ	1
+INK_RED:		equ	2
+INK_MAGENTA:		equ	3
+INK_GREEN:		equ	4
+INK_CYAN:		equ	5
+INK_YELLOW:		equ	6
+INK_WHITE:		equ	7
+PAPER_BLACK:		equ	0 * 8
+PAPER_BLUE:		equ	1 * 8
+PAPER_RED:		equ	2 * 8
+PAPER_MAGENTA:		equ	3 * 8
+PAPER_GREEN:		equ	4 * 8
+PAPER_CYAN:		equ	5 * 8
+PAPER_YELLOW:		equ	6 * 8
+PAPER_WHITE:		equ	7 * 8
+BRIGHT:			equ	64

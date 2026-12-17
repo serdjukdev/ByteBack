@@ -1,0 +1,31 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "sjasmplus",
+            "type": "shell",
+            "command": "C:\\ZX\\projects next\\ByteBack\\sjasmplus\\sjasmplus.exe",
+            "args": [
+                "code/launcher.asm",
+                "--nofakes",
+                "--color=on",
+                "--syntax=b"
+            ]
+        },
+        {
+            "label": "Build",
+            "type": "shell",
+            "command": "C:\\ZX\\emul\\xpeccy-plus-2026.8.2-win-x64\\xpeccy-plus.exe",
+            "dependsOn": ["sjasmplus"],
+            "args": [
+                "-l",
+                "C:\\ZX\\other\\cspect-next-2gb\\2gb\\next-sd\\ByteBack\\ByteBack.labels",
+                "C:\\ZX\\other\\cspect-next-2gb\\2gb\\next-sd\\ByteBack\\ByteBack.nex"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        }
+    ]
+}

@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "."
+		}
+	],
+	"settings": {
+		"files.associations": {
+			"*.asm": "z80-macroasm",
+			"*.a80": "z80-macroasm",
+			"*.inc": "z80-macroasm"
+		}
+	}
+}

@@ -1,0 +1,82 @@
+# Magic values
+
+| Name | Value | Where | Meaning |
+|---|---|---|---|
+| START_PROG | #8100 | launcher.asm | start code, pages #04-#05; stack below it |
+| ROM0_PAGE | #06, #07 | base/defines.asm | RAM in slots 0-1: IM1 handler #0038, frame_tick #0100, sound buffers |
+| ULA_PAGE | #0E | base/defines.asm | ULA screen (bank 7), slot 2 |
+| BBK_PAGE | #10 | base/defines.asm | game code, slot 6, 8K at most |
+| BBK_MAP_PAGE | #11 | base/defines.asm | maze page, slot 3: BBK_MAP #6000 (64x64 cells), BBK_STEPS #7000, BBK_DIRS #7400 (32x32 nodes), BBK_QUEUE #7800 |
+| BBK_GFX_PAGE | #12 | base/defines.asm | title page, slot 3: BBK_TITLE #6000 (.scr, 6912), BBK_FONT #7B00 (chars 32..127), BBK_HELP #7E00 (help_text.asm, to #7FFF) |
+| BBK_PIC_PAGE / BBK_PICS | #13, #14 / #6000 | base/defines.asm, byteback/sprites.asm | sprites.bin, slot 3, only while sprites_init sends them; end of the second page - fx.asm |
+| BBK_MUS_PAGE | #15 | base/defines.asm | title music and its buffers, slot 7 |
+| free pages | #16..#5F | base/defines.asm | Next 1MB (768K for programs) |
+| LAYERS_GAME | %00101011 | base/defines.asm | nextreg #15: S U L, sprites over the border, later sprite on top |
+| nextreg #69 | %01000000 | base/layers.asm | layer 2 off, ULA shows the shadow screen |
+| SND_RATE / SND_PRESCALER / SND_FRAME | 16000 / 55 / 317 | base/sound.asm | sounds in the game: bytes a second, DMA divider, bytes a frame |
+| SND_PORT / SND_SILENCE | #DF / #80 | base/sound.asm | DAC A+D / middle of 8 bit |
+| sprite palette | colour = its number (RRRGGGBB) | byteback/sprites.asm | 8 bit sprites, #E3 transparent |
+| MUS_RATE, MUS_PRESCALER, MUS_FRAME | 43750, 20, 872 | byteback/_music.asm, music.asm | title music: samples a second, DMA divider, bytes a frame (19.93 ms) |
+| MUS_LEVEL | 48 | byteback/music.asm | DAC step of one of 4 voices, 63 at most |
+| mus_buf_a / mus_buf_b | #F930 / #FC98 | byteback/music.asm | its 2 buffers, end of BBK_MUS_PAGE in slot 7 |
+| FX_LEVEL | 48 | byteback/fx.asm | DAC step of the sounds around SND_SILENCE, 1..127 |
+| FX_OFFSET | #3800 | byteback/byteback.asm | fx.asm in BBK_PIC_PAGE, 2K, #F800 in slot 7; at most 56 patterns before it |
+| FX_NOISE / FX_REST | 0 / 255 | byteback/fx.asm, make_sounds.py | fx_width: noise / silence; 1..128 = pulse width |
+| fx_random ^ #2D | 16 bit | byteback/fx.asm | noise register, shift left, x^16+x^5+x^3+x^2+1; never 0 |
+| ROW_CREDIT / BBK_CREDIT_TIME / CREDITS | 23 / 125 / 4 | byteback/title.asm, help_text.asm | row of the authors line / frames of one text / texts, 33 bytes each |
+| BBK_TITLE_TIME, BBK_HELP_TIME | 500, 500 | byteback/help.asm | frames: the title waits, then the help is shown |
+| BBK_PILOT / BBK_TAPE_BITS | 75 / 1 | byteback/title.asm | pilot: * 32 pulses, 75 = 1.5 s / border stripes a screen byte, 1 = 5 s for the screen |
+| TAPE_PILOT / TAPE_0 / TAPE_1 | 667 / 263 / 526 | byteback/title.asm | ROM loader pulses 2168 / 855 / 1710 T * 8 (28 MHz) / 26 T of the loop |
+| TAPE_FLIP | %00010111 | byteback/title.asm | port #FE: red-cyan or blue-yellow, speaker bit 4 |
+| BBK_LOOPS / BBK_LOOPS_STEP | 20 / 4 | byteback/maze.asm | walls opened for loops; fewer on every retry. Simulated: 20 = 1.1 tries on average, 40 = 2.9, 60 = 19 |
+| BBK_MIN_NODES | 100 | byteback/maze.asm | node steps from the start room to the treasure room, 1 node = 2 moves |
+| MZ_WALL / FLOOR / START / TREASURE / SWORD / FOOD / PRISONER / PATH_PIC | 0 .. 7 | byteback/maze.asm | cells of BBK_MAP, order of cell_gfx; from MZ_ITEMS (3) not walked, taken by a push |
+| BBK_SWORDS / BBK_FOODS / BBK_PRISONERS | BBK_MOBS = 48 / 24 / 12 | byteback/maze.asm | items in the maze: a sword for every monster |
+| BBK_ENERGY_MAX / _MOVES / BBK_FOOD_ENERGY | 224 / 336 / 72 | byteback/hero.asm | full energy = bar px; moves a full bar lasts (> 224); food = 72 px = 108 moves |
+| ENERGY_STEP | 224 * 256 / 336 = 170 | byteback/hero.asm | energy a move in 1/256, taken from energy_frac |
+| MZ_PATH_A / MZ_PATH_B / MZ_TYPE | #20 / #40 / #0F | byteback/maze.asm | bits of a floor cell: the new and the old way of the prisoners, in turn / mask of the cell type without marks |
+| BBK_PATH_LIST | #7000, #7200 | byteback/path.asm | cells (x, y) of both ways, up to 255 each; in BBK_STEPS, free after the maze is made |
+| BBK_WIPE_STEP / BBK_WIPE_FAST | 1 / 8 | byteback/path.asm | frames a cell: the way is wiped from its start / cells a frame when a third way is asked: 250 cells in 32 frames, as long as the longest wave |
+| PATH_IDLE / WAVE / READY / MARK / SHOW | 0..4 | byteback/path.asm | path_state |
+| WAY_NONE / WAY_LAST | #FF / 4 | byteback/path.asm | BBK_DIRS in the game: not reached / + DIR: the goal is next to this node |
+| BBK_PATH_TIME | 500 | byteback/path.asm | frames the way is shown, from the start of drawing |
+| BBK_WAVE_NODES | 32 | byteback/path.asm | wave: nodes a frame, ~2200 T each |
+| BBK_PATH_STEP | 2 | byteback/path.asm | frames a cell: the way grows from the hero |
+| ATTR_PATH | PAPER_YELLOW + INK_BLUE | byteback/path.asm | attribute of the way, field and view |
+| FRAME_X / FRAME_Y | 36 / 10 | byteback/sprites.asm | frame 24x24 of the carried thing: 4 sprites, the thing at + 4 |
+| VIEW_W / VIEW_H / VIEW_ROWS | 31 / 23 / 4 | byteback/view.asm | view: cells 8x8 seen / rows drawn a frame while dark (6 frames) |
+| ULA scroll in the view | 252, 188 | byteback/view.asm | -BBK_MARGIN: char 0, 0 at the window corner |
+| 85 | * LEFT / 256 | byteback/view.asm | px of a step / 3: cell 24 -> 8 |
+| MZ_ON_FLOOR | #10 | byteback/maze.asm | bit 4 of an item cell: floor under it (treasure room), else a wall |
+| CELL_PATH | 3 | byteback/gfx.asm | picture of the way in cell_gfx, after wall, floor, start |
+| MZ_MOB | #80 | byteback/maze.asm | bit 7 of a BBK_MAP cell: a monster stands there or comes; mask it off before comparing |
+| BBK_MOBS / BBK_MOB_SPEED | 48 / 2 | byteback/mobs.asm | monsters (sprite = number, <= 64) / px per frame |
+| BBK_MOB_APART | 6 | byteback/mobs.asm | cells between monsters at the start on one axis at least; 256 tries, then anywhere |
+| BBK_MOB_WAIT / _BORED / _SPAN | 250 / 500 / 6 | byteback/mobs.asm | frames near the hero without getting farther than SPAN cells, then frames it does not see him; counted in steps of MOB_STEP = 12 frames |
+| BBK_MOB_FREE / _SEE / _LAZY | 10 / 7 / 64 | byteback/mobs.asm | node steps from the start room at least / cells on each axis they hunt from / of 256: random move near the hero |
+| MOB_REACH | 15 | byteback/mobs.asm | px on both axes: the fight starts |
+| BBK_LUCK | 64 | byteback/fight.asm | of 256: win without a sword |
+| BBK_FIGHT_SWORD / _HANDS / _SIT | 50 / 100 / 25 | byteback/fight.asm | frames of a fight |
+| BBK_FIGHT_LOST / BBK_FIGHT_PULL | 25 / 4 | byteback/fight.asm | frames the monster alone is shown after a lost fight / px a frame it is pulled to the hero |
+| FIGHT_LOST | #FF | byteback/fight.asm | fight_won: the fight is lost, the monster is shown |
+| BBK_COST_SWORD / _HANDS | 8 / 16 | byteback/fight.asm | energy of a fight |
+| BBK_SIT | 250 | byteback/hero.asm | idle frames till he sits; idle == BBK_SIT = sits |
+| BBK_HUD_TOP / BBK_HUD_Y | 8 / 14 | byteback/sprites.asm | sprite Y: first line seen / HUD icons |
+| SPR_HERO / SPR_COVER / SPR_BAR / SPR_FRAME / SPR_CARRY | 64 / 100..107 / 108..121 / 122..125 / 126 | byteback/sprites.asm | sprites, later = on top; 0..63 SPR_POOL; 65, 66 - fight (fight_attrs); cover = black 32x32 over the window top |
+| #68 bit 7, #15 bit 0 | 1, 0 | byteback/byteback.asm screen_off | ULA and sprites not shown while a maze is made; new_maze turns both on after halt |
+| PAT_*, *_FRAMES, PATS_FILE | | byteback/_pics.asm (written by assets/byteback/convert.py) | patterns in the order of sprites.bin and frames of each; then PAT_BAR_PART, PAT_BLACK; 64 at most |
+| SPEED_* | 4..25 | byteback/anim.asm | game frames a picture frame stays |
+| SPEED_BOB, bob_table | 8, -1 0 1 0 | byteback/anim.asm | items on walls sway by code: game frames a step, px down |
+| SPR_POOL | 64 | byteback/anim.asm | sprites 0..63 for items and monsters in the window, given in turn every frame; at most 12 items (simulated) + 48 monsters |
+| ITEMS_W / ITEMS_H | 12 / 9 | byteback/anim.asm | cells looked at for items, parts of cells too |
+| BACK_FREE / DIR + 1 / BACK_FIRST | 0 / 1..4 / 5 | byteback/maze.asm | BBK_DIRS while carving: not carved, way back, first node; opposite way = DIR xor 2 |
+| STEPS_NONE / STEPS_MAX | #FF / #FE | byteback/maze.asm | BBK_STEPS: not reached / steps stop growing |
+| xorshift 7, 9, 8 | | byteback/maze.asm rnd | 16 bit random, period 65535, seed never 0 |
+| BBK_SCR / BBK_ATTR / BBK_SCR_END | #4000 / #5800 / #5B00 | byteback/byteback.asm | ULA screen (ULA_PAGE) in slot 2; BBK_SCR_END: end of the attributes |
+| BBK_PLAYING / ByteBack.result | #FF, 0, 1 | byteback/byteback.asm | game goes on / lost / won |
+| BBK_SPEED | 3 | byteback/hero.asm | hero px per frame; BBK_CELL must divide by it, <= 8 (one new strip a frame) |
+| BBK_MARGIN | 4 | byteback/field.asm | px cut on every side of the ULA screen by #1A and #19 (sprites: top from BBK_HUD_TOP); window 248x184 |
+| BBK_CELL / BBK_WORLD / BBK_WORLD_T | 24 / 1536 / 192 | byteback/field.asm | cell px, maze px (#600: only the high byte wraps), maze chars (divides by 32 and by 24) |
+| BBK_MID_X / BBK_MID_Y | 112 / 80 | byteback/field.asm | hero's cell in the window, px; multiples of 8 |
+| STRIP_NONE / _COL / _ROW | 0 / 1 / 2 | byteback/field.asm | strip to draw right after the next halt |
+| CELL_SIZE | 81 | byteback/gfx.asm | cell picture: 9 chars * 8 bytes + 9 attributes |

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BYTE BACK: как сделать</title>
+<style>
+:root {
+	--bg: #f6f5f1; --card: #ffffff; --text: #1f2328; --muted: #5d6470;
+	--line: #dcd9d0; --accent: #2f6f9f; --code-bg: #eef0f3; --step: #2f6f9f; --where: #8a5a00;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #15171a; --card: #1d2024; --text: #e4e6e9; --muted: #9aa2ad;
+		--line: #30353b; --accent: #7fb6e0; --code-bg: #262a30; --step: #7fb6e0; --where: #e0b060;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #15171a; --card: #1d2024; --text: #e4e6e9; --muted: #9aa2ad;
+	--line: #30353b; --accent: #7fb6e0; --code-bg: #262a30; --step: #7fb6e0; --where: #e0b060;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+	margin: 0; background: var(--bg); color: var(--text);
+	font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 940px; margin: 0 auto; padding: 24px 16px 80px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+.sub { color: var(--muted); margin: 0 0 16px; }
+nav {
+	background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+	padding: 12px 16px; margin-bottom: 20px;
+}
+nav .group { margin: 4px 0 8px; }
+nav .group b { display: block; color: var(--accent); font-size: 14px; margin-bottom: 2px; }
+nav a {
+	display: inline-block; margin: 2px 10px 2px 0; color: var(--text); font-size: 14px;
+	text-decoration: none; border-bottom: 1px dotted var(--muted);
+}
+nav a:hover { color: var(--accent); }
+nav .nest { margin: 2px 0 0 14px; font-size: 14px; color: var(--muted); }
+.tools { display: flex; gap: 8px; margin: 8px 0 0; flex-wrap: wrap; }
+button {
+	font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 6px;
+	border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer;
+}
+h2 { font-size: 18px; margin: 28px 0 8px; color: var(--accent); }
+nav .group b a { color: var(--accent); font-size: 15px; font-weight: 700; }
+details.section { background: none; border: 0; padding: 0; margin: 14px 0; }
+details.section > summary { font-size: 18px; color: var(--accent); padding: 6px 0; }
+details.section[open] > summary { border-bottom: 0; margin-bottom: 4px; }
+details.section > details { margin-left: 14px; }
+p.see { margin: 6px 0 0 14px; color: var(--muted); font-size: 14px; }
+details {
+	background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+	margin: 6px 0; padding: 0 14px; scroll-margin-top: 12px;
+}
+summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+details[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+ol { margin: 8px 0 12px; padding-left: 0; list-style: none; counter-reset: s; }
+ol > li {
+	counter-increment: s; position: relative; padding: 6px 0 6px 34px;
+	border-bottom: 1px dashed var(--line);
+}
+ol > li:last-child { border-bottom: 0; }
+ol > li::before {
+	content: counter(s); position: absolute; left: 0; top: 6px; width: 24px; height: 24px;
+	border-radius: 50%; background: var(--step); color: var(--card);
+	font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.where { display: block; color: var(--where); font-size: 14px; margin-top: 2px; }
+.where::before { content: "пояснение: "; font-weight: 600; }
+ul.notes { margin: 4px 0 12px; padding-left: 20px; color: var(--muted); }
+ul.notes li { margin: 4px 0; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 14px;
+	font-family: Consolas, "Cascadia Mono", monospace; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); padding: 10px 12px; border-radius: 6px; overflow-x: auto;
+	font-size: 14px; margin: 6px 0; }
+pre code { background: none; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>BYTE BACK: как сделать</h1>
+<p class="sub">Каждая задача — по шагам, один шаг — одна строка. Жёлтым — откуда взять имя или число.
+Числа — <code>docs/magic_values.md</code>, план и правила игры — <code>docs/plan.md</code>, титры — <code>docs/credits.md</code>.</p>
+
+<nav id="toc">
+	<div class="group"><b><a href="#sec-build">Сборка и память</a></b>
+		<a href="#build">Собрать и запустить</a>
+		<a href="#memory">Где что лежит в памяти</a>
+		<a href="#keys">Клавиши</a>
+	</div>
+	<div class="group"><b><a href="#sec-byteback">Игра</a></b>
+		<a href="#byteback">Как устроена</a>
+		<a href="#byteback-pics">Картинки: где лежат, какой формат, анимация</a>
+		<a href="#byteback-music">Музыка заставки и описания</a>
+		<a href="#byteback-fx">Звуки</a>
+		<a href="#byteback-credit">Бегущая цветом строка внизу заставки и описания</a>
+		<a href="#byteback-title">Заменить картинку заставки</a>
+	</div>
+	<div class="tools">
+		<button id="open-all">Раскрыть всё</button>
+		<button id="close-all">Свернуть всё</button>
+	</div>
+</nav>
+
+<details class="section" id="sec-build">
+<summary>Сборка и память</summary>
+<details id="build">
+<summary>Собрать и запустить</summary>
+<ol>
+	<li>Открыть в VS Code папку <code>C:\ZX\projects next\ByteBack</code>.</li>
+	<li>Нажать Ctrl+Shift+B: соберётся игра и запустится эмулятор.
+		<span class="where">задачи — <code>.vscode/tasks.json</code></span></li>
+	<li>Готовая игра — <code>next-sd/ByteBack/ByteBack.nex</code>. Других файлов на SD ей не нужно.
+		<span class="where">путь — <code>SAVENEX OPEN</code> в конце <code>code/launcher.asm</code>; папку <code>ByteBack</code> сборка сама не создаёт</span></li>
+</ol>
+</details>
+<details id="memory">
+<summary>Где что лежит в памяти</summary>
+<pre>страница  слот  что
+#04-#05   4-5   запуск, ввод, звук, слои: с #8100; стек ниже
+#06-#07   0-1   прерывания, буферы звука
+#0E       2     экран ULA
+#10       6     код игры
+#11       3     лабиринт
+#12       3     заставка, шрифт, тексты описания
+#13-#14   3, 7  спрайты; в конце второй — звуки
+#15       7     музыка заставки
+#16-#5F   -     свободно</pre>
+<ul class="notes">
+	<li>Номера страниц — <code>code/base/defines.asm</code>.</li>
+	<li>Код игры должен влезть в одну страницу 8K. Не влез — сборка остановится на <code>ASSERT $ &lt;= #E000</code> в <code>byteback.asm</code>.</li>
+	<li>Где кончился код, сборка пишет строкой <code>game code end</code>.</li>
+	<li>Игра рассчитана на Next 1 МБ. Для 2 МБ — последняя 1 в <code>SAVENEX CFG</code>.</li>
+</ul>
+</details>
+<details id="keys">
+<summary>Клавиши</summary>
+<pre>W A S D    W вверх, S вниз, A влево, D вправо
+Space      FIRE: играть, обзор
+джойстик   только первый порт, режим MD (ставит Input.init); FIRE — кнопка B</pre>
+<ul class="notes">
+	<li>Второй джойстик, Sinclair и курсорные клавиши не читаются.</li>
+	<li>Поменять — таблицы <code>keymap</code> и <code>joymap</code> в <code>code/base/input.asm</code>.</li>
+</ul>
+</details>
+</details>
+
+<details class="section" id="sec-byteback">
+<summary>Игра</summary>
+<details id="byteback">
+<summary>Как устроена</summary>
+<ol>
+	<li>Запуск — <code>code/launcher.asm</code>: включает железо и по кругу зовёт <code>ByteBack.run</code>.</li>
+	<li>Сама игра — <code>code/byteback/byteback.asm</code>: заставка, лабиринт, цикл кадров, текст в конце.
+		<span class="where">страница <code>BBK_PAGE</code>, слот 6; план — <code>docs/plan.md</code></span></li>
+	<li>Общее для железа — <code>code/base/</code>: страницы памяти, ввод, звук, слои, прерывания.</li>
+	<li>Закончить игру: записать в <code>ByteBack.result</code> 1 (победа) или 0 (проигрыш).</li>
+	<li>Своя переменная, которая меняется в игре: сбросить её в <code>new_maze</code> в <code>byteback.asm</code>.
+		<span class="where">игра не грузится заново: без сброса останется число из прошлой игры</span></li>
+</ol>
+<ul class="notes">
+	<li>Герой — бит. Программа не загрузилась с ленты: потерялся один байт, его надо найти и вернуть в разъём.</li>
+	<li>В коде и ниже в статье предметы зовутся по роли: сокровище — байт, меч — паяльник, еда — батарейка, пленник (узник) — лампочка, монстр — жук, старт — разъём, стена — микросхема, пол — плата.</li>
+	<li>Генератор лабиринта — <code>code/byteback/maze.asm</code>, вызов <code>call build</code>; каждый раз новый.</li>
+	<li>Сколько стен пробить ради колец — <code>BBK_LOOPS</code> (0..40). Больше колец — короче путь до сокровища, и место для него ищется дольше.</li>
+	<li>Расстояние до сокровища — <code>BBK_MIN_NODES</code>, в узлах: 100 узлов = 200 ходов.</li>
+	<li>Места на таком расстоянии нет — лабиринт строится заново, стен пробивается на <code>BBK_LOOPS_STEP</code> меньше.</li>
+	<li>Клетка карты: <code>MZ_WALL</code>, <code>MZ_FLOOR</code>, <code>MZ_START</code>, с <code>MZ_ITEMS</code> — предметы (<code>MZ_TREASURE</code>, <code>MZ_SWORD</code>, <code>MZ_FOOD</code>, <code>MZ_PRISONER</code>); адрес по x, y даёт <code>cell_addr</code>.</li>
+	<li>Скорость героя — <code>BBK_SPEED</code> в <code>code/byteback/hero.asm</code>, пикселей за кадр: 1, 2, 3, 4, 6 или 8 (24 должно делиться без остатка).</li>
+	<li>Поле, скрол и дорисовка — <code>code/byteback/field.asm</code>. Экран ULA — кольцо 32x24 знакоместа, за кадр дорисовывается не больше одного столбца или ряда, сразу после <code>halt</code>.</li>
+	<li>Видно 248x184 пикселя: по 4 с каждой стороны срезает обрезка, под ней появляются новые столбцы и ряды.</li>
+	<li>Зажаты две кнопки — герой сначала поворачивает, если там свободно, иначе идёт прямо.</li>
+	<li>Сколько мечей и еды — <code>BBK_SWORDS</code> (= числу монстров), <code>BBK_FOODS</code> в <code>maze.asm</code>.</li>
+	<li>Энергия — <code>BBK_ENERGY_MAX</code> (длина полосы, 1 = пиксель), <code>BBK_ENERGY_MOVES</code> (на сколько ходов хватает полной полосы, больше 224), <code>BBK_FOOD_ENERGY</code> (сколько пикселей полосы даёт еда) в <code>hero.asm</code>.</li>
+	<li>Предмет берётся нажатием в его сторону: <code>use_item</code> в <code>hero.asm</code>. Кнопку можно держать на ходу: в каждой новой клетке она берёт снова, в одной клетке — один раз на нажатие (<code>use_lock</code>). На его месте стена, в комнате сокровища — пол.</li>
+	<li>Меч и сокровище меняются местами. Энергия полная — еда остаётся.</li>
+	<li>Монстры — <code>code/byteback/mobs.asm</code>. Сколько — <code>BBK_MOBS</code> (до 64), скорость — <code>BBK_MOB_SPEED</code>, с какого расстояния чуют героя — <code>BBK_MOB_SEE</code>, как часто всё же идут куда попало — <code>BBK_MOB_LAZY</code> (из 256).</li>
+	<li>Рядом с героем монстр идёт к нему напрямую и обходов не ищет; вдали бродит.</li>
+	<li>Монстр топчется рядом и не может дойти — через <code>BBK_MOB_WAIT</code> кадров теряет героя и <code>BBK_MOB_BORED</code> кадров бродит сам. «Топчется» = не ушёл дальше <code>BBK_MOB_SPAN</code> клеток.</li>
+	<li>Как далеко монстры друг от друга в начале — <code>BBK_MOB_APART</code>, клеток.</li>
+	<li>Звуки — <a href="#byteback-fx">здесь</a>.</li>
+	<li>Клетка с монстром помечена в карте битом <code>MZ_MOB</code>, жёлтый путь — битами <code>MZ_PATH_A</code>, <code>MZ_PATH_B</code>: читаешь тип клетки — сначала <code>and MZ_TYPE</code>.</li>
+	<li>Пленники — <code>code/byteback/path.asm</code>. Сколько их — <code>BBK_PRISONERS</code> в <code>maze.asm</code>, сколько виден путь — <code>BBK_PATH_TIME</code>, кадров.</li>
+	<li>Пленник показывает путь к сокровищу, где бы оно ни лежало; сокровище в руках — путь к старту. После этого пленник исчезает, на его месте стена. Спросил другого, пока путь виден: старый стирается, новый в это время рисуется; общие клетки остаются жёлтыми. Спросил и третьего — остаток самого старого стирается по <code>BBK_WIPE_FAST</code> клеток за кадр, пока ищется новый путь.</li>
+	<li>Путь — жёлтый фон клеток (<code>ATTR_PATH</code>), растёт от героя: <code>BBK_PATH_STEP</code> кадров на клетку. Время <code>BBK_PATH_TIME</code> идёт с начала рисования. Вышло — путь стирается от своего начала к концу, <code>BBK_WIPE_STEP</code> кадров на клетку.</li>
+	<li>Путь появляется примерно через секунду: волна считается по частям, <code>BBK_WAVE_NODES</code> узлов за кадр.</li>
+	<li>Обзор — <code>code/byteback/view.asm</code>: держишь FIRE — клетка 8x8, видно 31x23. Открывается, когда герой стоит; шаг сначала закончится.</li>
+	<li>В обзоре герой стоит, монстры ходят, время до «сел» идёт. Монстр дошёл — обзор закрывается, начинается бой.</li>
+	<li>Бой — <code>code/byteback/fight.asm</code>. Шанс без меча — <code>BBK_LUCK</code> (из 256), длина боя — <code>BBK_FIGHT_*</code>, цена в энергии — <code>BBK_COST_*</code>.</li>
+	<li>Драка: жука притягивает к герою, потом оба в одной куче случайно дёргаются, отражаются и меняются, кто сверху. Поверх мигает вспышка. Проиграл — герой пропадает, виден один жук, потом текст.</li>
+	<li>Как часто дёргаются и мигает вспышка — <code>SPEED_FIGHT</code> в <code>code/byteback/anim.asm</code>, сейчас 4 кадра.</li>
+	<li>Сколько виден жук после проигрыша — <code>BBK_FIGHT_LOST</code> в <code>code/byteback/fight.asm</code>, сейчас 25 кадров, до 255.</li>
+	<li>Как быстро жука притягивает — <code>BBK_FIGHT_PULL</code> там же, сейчас 4 пикселя за кадр.</li>
+	<li>Исход решается в начале боя. С мечом — всегда победа, меч пропадает. Энергии не хватило — проигрыш.</li>
+	<li>Герой садится через <code>BBK_SIT</code> кадров без дела (<code>hero.asm</code>), встаёт от любого направления. Сидящего монстр убивает всегда.</li>
+	<li>Пока лабиринт строится, экран чёрный: <code>screen_off</code> в <code>byteback.asm</code> гасит ULA и спрайты, <code>new_maze</code> включает их разом.</li>
+	<li>Победа: прийти с сокровищем на зелёную клетку старта.</li>
+	<li>Верхняя строка (предмет в руках, полоса энергии) и отправка картинок — <code>code/byteback/sprites.asm</code>. Анимация и раздача спрайтов — <code>code/byteback/anim.asm</code>: место занимает только то, что на экране, <code>SPR_POOL</code> мест на предметы и монстров. Над окном лежит чёрная накладка: спрайты монстров, уходя вверх, прячутся под ней.</li>
+	<li>Начало — <code>code/byteback/title.asm</code>: полосы на бордюре с треском, потом рисуется заставка. FIRE — пропустить загрузку, ещё раз FIRE — играть.</li>
+	<li>Сколько идут красно-голубые полосы — <code>BBK_PILOT</code>, как быстро рисуется экран — <code>BBK_TAPE_BITS</code> (1 — около 5 секунд, 2 — около 10).</li>
+	<li>Картинка заставки — <code>assets/byteback/title.png</code>, как заменить — <a href="#byteback-title">здесь</a>.</li>
+	<li>Экран описания: заставка ждёт <code>BBK_TITLE_TIME</code> кадров и сменяется им, он виден <code>BBK_HELP_TIME</code> кадров. FIRE на описании — назад к заставке, FIRE на заставке — играть. Числа — в начале <code>code/byteback/help.asm</code>.</li>
+	<li>Тексты описания — <code>code/byteback/help_text.asm</code>: ряд, столбец, цвет, текст. Картинки — те же спрайты, что в игре, их порядок — <code>help_pics</code> в <code>help.asm</code>.</li>
+	<li>Тексты после игры — <code>txt_won</code>, <code>txt_killed</code>, <code>txt_starved</code> в конце <code>title.asm</code>: по две строки до 32 букв, только английский. Шрифт — <code>data/font/f_part_1.SpecCHR</code>.</li>
+	<li>Лабиринт новый в каждой игре. После игры — снова заставка с загрузкой.</li>
+</ul>
+</details>
+<details id="byteback-pics">
+<summary>Картинки: где лежат, какой формат, как заменить</summary>
+<p><b>Шаги</b></p>
+<ol>
+	<li>Открыть нужный PNG в <code>assets/byteback/</code> (список ниже).</li>
+	<li>Перерисовать. Имя и размер не менять.</li>
+	<li>Запустить <code>assets/byteback/convert.bat</code>.</li>
+	<li>Посмотреть, что получилось: <code>assets/byteback/check.png</code>, там все картинки крупно.</li>
+	<li>Собрать игру.</li>
+</ol>
+<p><b>Кадры анимации</b> — только у спрайтов</p>
+<ol>
+	<li>Кадры рисуешь в ряд в одном PNG: 16x16 — один кадр, 32x16 — два, 64x16 — четыре.</li>
+	<li>Игра сама поймёт по ширине, сколько их. Захочешь потом больше кадров — просто сделаешь картинку шире.</li>
+	<li>На всё вместе есть 56 кадров. Будет перебор — конвертер скажет. Сколько занято, он пишет каждый раз.</li>
+	<li>Скорость анимации — отдельным числом для каждой картинки: <code>SPEED_*</code> в начале <code>code/byteback/anim.asm</code>. Это сколько кадров игры держится один кадр картинки, 50 = 1 секунда.</li>
+</ol>
+<p><b>Клетки поля</b> — <code>assets/byteback/cells/</code>, PNG 24x24</p>
+<pre>wall.png       стена: микросхема
+floor.png      пол: плата
+start.png      разъём, середина комнаты старта, сюда нести байт</pre>
+<p><b>Спрайты</b> — <code>assets/byteback/sprites/</code>, PNG 16x16, кадры в ряд</p>
+<pre>hero.png       герой (бит) спереди, ходьба; стоит — первый кадр SPEED_HERO
+sit.png        герой заснул                                     SPEED_SIT
+fight.png      вспышка драки, мигает поверх героя и жука       SPEED_FIGHT
+bug.png        жук, монстр                                      SPEED_MOB
+iron.png       паяльник, меч: на стене и в рамочке              SPEED_SWORD
+byte.png       байт, сокровище: в комнате, на стене, в рамочке  SPEED_TREASURE
+battery.png    батарейка, еда на стене                          SPEED_FOOD
+lamp.png       лампочка, узник на стене                         SPEED_PRISONER</pre>
+<p><b>Верхняя строка</b> — <code>assets/byteback/sprites/</code>, без кадров</p>
+<pre>frame.png      рамочка, 24x24; предмет 16x16 ложится в середину, в рамочке он тоже анимируется и качается
+bar_full.png   кусок полосы энергии, полный, 16x16
+bar_empty.png  кусок полосы энергии, пустой, 16x16</pre>
+<p><b>Обзор</b> (держишь FIRE) — <code>assets/byteback/view/</code>, PNG 8x8</p>
+<pre>wall, floor, start, byte, iron, battery, lamp   клетки, цвета Спектрума
+hero, bug                                       спрайты, кадры в ряд: 16x8 — два     SPEED_VIEW</pre>
+<p><b>Заставка</b> — <code>assets/byteback/title.png</code>, PNG 256x192, см. <a href="#byteback-title">ниже</a></p>
+<p><b>Цвета клеток</b> (<code>cells</code> и <code>view</code>, кроме <code>hero.png</code> и <code>bug.png</code>)</p>
+<ul class="notes">
+	<li>Это фон ULA: только 15 цветов Спектрума.</li>
+	<li>Обычные цвета — из чисел 0 и 215, яркие — из 0 и 255. Например, жёлтый 215,215,0 и яркий жёлтый 255,255,0.</li>
+	<li>В каждом квадрате 8x8 не больше двух цветов. Клетка 24x24 — это 9 таких квадратов.</li>
+	<li>Яркий и обычный цвет в одном квадрате не смешивать. Чёрный можно с любым.</li>
+	<li>Прозрачное станет чёрным.</li>
+</ul>
+<p><b>Цвета спрайтов</b></p>
+<ul class="notes">
+	<li>Любые: конвертер возьмёт ближайший из 256 цветов Next (<code>RRRGGGBB</code>).</li>
+	<li>Прозрачное место — прозрачность PNG или чистый розовый 255,0,255.</li>
+	<li>Полупрозрачных точек не бывает: меньше половины — прозрачно, больше — цвет.</li>
+	<li>Обводку рисуешь сам. Герою и монстру она нужна для жёлтого пути, предметам и узнику — чтобы не терялись на микросхемах.</li>
+</ul>
+<p><b>Что знать</b></p>
+<ul class="notes">
+	<li>Ошибка в картинке — конвертер пишет файл, точку и причину, а файлы игры не трогает.</li>
+	<li>Для жёлтого пути картинки нет: это <code>floor.png</code> с другим цветом, <code>ATTR_PATH</code> в <code>code/byteback/path.asm</code>.</li>
+	<li>Меч, еда и сокровище качаются вверх-вниз кодом, предмет в рамочке тоже, рисовать это не надо: <code>SPEED_BOB</code> и <code>bob_table</code> в <code>code/byteback/anim.asm</code>. Узник не качается.</li>
+	<li>Игра ничего не зеркалит. Все монстры показывают один и тот же кадр, предметы одного вида тоже.</li>
+	<li>Предмет 16x16 лежит в середине клетки 24x24, под ним обычная стена <code>wall.png</code>, в комнате сокровища — пол.</li>
+	<li>Полоса энергии — 14 кусков подряд. Рисунок куска должен стыковаться сам с собой слева и справа.</li>
+	<li>Конвертер пишет <code>cells.bin</code>, <code>view.bin</code>, <code>sprites.bin</code> в <code>data/byteback/</code> и номера картинок в <code>code/byteback/_pics.asm</code>. Руками их не править.
+		<span class="where">подключены в <code>code/byteback/gfx.asm</code> и в конце <code>code/byteback/byteback.asm</code></span></li>
+	<li>Нужны Python и Pillow.</li>
+</ul>
+</details>
+<details id="byteback-music">
+<summary>Музыка заставки и описания</summary>
+<ol>
+	<li>Ноты — список <code>SONG</code> в <code>assets/byteback/music/make_music.py</code>: одна строка = один такт (аккорд, бас, барабаны, мелодия).</li>
+	<li>Нота пишется так: <code>E5:3</code> — ми пятой октавы, три шестнадцатых. <code>r:2</code> — пауза. <code>~E5:6</code> — въехать в ноту с прошлой.</li>
+	<li>В такте мелодии должно быть ровно 16 шестнадцатых, иначе скрипт остановится.</li>
+	<li>Запустить <code>python assets/byteback/music/make_music.py</code>.</li>
+	<li>Послушать <code>assets/byteback/music/title.wav</code>.</li>
+	<li>Собрать игру: ноты для неё скрипт уже записал в <code>code/byteback/_music.asm</code>.</li>
+</ol>
+<ul class="notes">
+	<li>Играет <code>code/byteback/music.asm</code>: четыре голоса однобитными импульсами (бас, аккорд, мелодия, эхо) и барабаны. Громкость голоса — ширина импульса.</li>
+	<li>Звук каждого кадра считается заранее, играет его DMA через тот же выход, что и остальные звуки. Поэтому экран можно рисовать, не останавливая музыку.</li>
+	<li>Музыка занимает около половины кадра. За один кадр рисовать не больше одного целого экрана: каждый шаг начинать с <code>call music_tick</code>.</li>
+	<li>Громкость всей музыки — <code>MUS_LEVEL</code> в <code>music.asm</code>, до 63.</li>
+	<li>Музыка по кругу: после последнего такта снова первый. Началась игра — музыка кончилась.</li>
+</ul>
+</details>
+<details id="byteback-fx">
+<summary>Звуки</summary>
+<ol>
+	<li>Звуки — список <code>SOUNDS</code> в <code>assets/byteback/sounds/make_sounds.py</code>: имя и куски по порядку.</li>
+	<li>Кусок-тон: <code>P(10, 160, 1100, 40, 110)</code> — 10 кадров, частота от 160 до 1100 Гц, ширина импульса от 40 до 110 (128 — громче всего).</li>
+	<li>Кусок-шум: <code>N(4, 9000, 2500)</code>. Тишина: <code>R(6)</code>. <code>LOOP</code> в конце — по кругу.</li>
+	<li>Запустить <code>python assets/byteback/sounds/make_sounds.py</code>.</li>
+	<li>Послушать wav рядом со скриптом; <code>all.wav</code> — все подряд.</li>
+	<li>Собрать игру: скрипт уже записал <code>code/byteback/_fx.asm</code>.</li>
+	<li>Сыграть звук в коде:
+<pre>	ld	a,FX_TAKE
+	call	fx_play</pre></li>
+</ol>
+<ul class="notes">
+	<li>Играет <code>code/byteback/fx.asm</code>: один голос, один бит, как у биппера. Сэмплов нет, звук считается кодом каждый кадр, играет его DMA. Процессор не ждёт, кадр не замирает.</li>
+	<li>Звук, который стоит в списке ниже, важнее: верхний его не перебивает. Поэтому шаги не глушат остальное.</li>
+	<li>Драка звучит по кругу, пока её не сменит победа или смерть.</li>
+	<li>Громкость — <code>FX_LEVEL</code> в <code>fx.asm</code>, до 127.</li>
+	<li>Код и звуки лежат в конце страниц картинок, с <code>FX_OFFSET</code>: 2 КБ на всё, картинок из-за этого не больше 56.</li>
+</ul>
+</details>
+<details id="byteback-credit">
+<summary>Бегущая цветом строка внизу заставки и описания</summary>
+<ol>
+	<li>Тексты — <code>credit_texts</code> в <code>code/byteback/help_text.asm</code>, только английский.</li>
+	<li>В каждом ровно 32 знака: короткий дополнить пробелами с двух сторон.</li>
+	<li>Сколько виден один текст — <code>BBK_CREDIT_TIME</code> в <code>code/byteback/title.asm</code>, 50 = 1 секунда.</li>
+	<li>Цвета — <code>credit_inks</code> там же, ровно 8.</li>
+</ol>
+</details>
+<details id="byteback-title">
+<summary>Заменить картинку заставки</summary>
+<ol>
+	<li>Открыть <code>assets/byteback/title.png</code>: 256x192, один пиксель файла = один пиксель экрана.</li>
+	<li>Править карандашом без сглаживания, размер не менять, сохранить туда же.</li>
+	<li>Запустить <code>assets/byteback/convert.bat</code>: он запишет <code>data/byteback/title.scr</code>.</li>
+	<li>Собрать игру.</li>
+</ol>
+<ul class="notes">
+	<li>Цвета — 15 цветов Спектрума, в каждом квадрате 8x8 не больше двух, яркий с обычным не смешивать. Числа цветов — <a href="#byteback-pics">здесь</a>.</li>
+	<li>Ошибся с цветом — <code>convert.bat</code> назовёт точку или квадрат и файлы игры не тронет.</li>
+	<li>Строки пикселей 56–63 оставить пустыми: там игра пишет <code>PRESS FIRE</code>. Другой ряд — <code>ROW_PRESS</code> в <code>code/byteback/title.asm</code>, ряды считаются с 0.</li>
+	<li>Строки 184–191 закрывает <a href="#byteback-credit">надпись об авторах</a>.</li>
+	<li>Готовый <code>.scr</code> поверх <code>title.scr</code> не класть: следующий <code>convert.bat</code> затрёт его картинкой из <code>title.png</code>.</li>
+</ul>
+</details>
+</details>
+</main>
+<script>
+// Раскрыть блок и все разделы над ним
+function openUp(el) {
+	for (; el; el = el.parentElement) if (el.tagName === 'DETAILS') el.open = true;
+}
+function openTarget() {
+	var id = location.hash.slice(1);
+	if (!id) return;
+	var el = document.getElementById(id);
+	if (el && el.tagName === 'DETAILS') { openUp(el); el.scrollIntoView(); }
+}
+window.addEventListener('hashchange', openTarget);
+openTarget();
+document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+	a.addEventListener('click', function () {
+		var el = document.getElementById(a.getAttribute('href').slice(1));
+		if (el && el.tagName === 'DETAILS') openUp(el);
+	});
+});
+document.getElementById('open-all').onclick = function () {
+	document.querySelectorAll('details').forEach(function (d) { d.open = true; });
+};
+document.getElementById('close-all').onclick = function () {
+	document.querySelectorAll('details').forEach(function (d) { d.open = false; });
+};
+</script>
+</body>
+</html>
