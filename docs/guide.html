@@ -200,13 +200,13 @@ Space      FIRE: играть, обзор
 	<li>Пока лабиринт строится, экран чёрный: <code>screen_off</code> в <code>byteback.asm</code> гасит ULA и спрайты, <code>new_maze</code> включает их разом.</li>
 	<li>Победа: прийти с сокровищем на зелёную клетку старта.</li>
 	<li>Верхняя строка (предмет в руках, полоса энергии) и отправка картинок — <code>code/byteback/sprites.asm</code>. Анимация и раздача спрайтов — <code>code/byteback/anim.asm</code>: место занимает только то, что на экране, <code>SPR_POOL</code> мест на предметы и монстров. Над окном лежит чёрная накладка: спрайты монстров, уходя вверх, прячутся под ней.</li>
-	<li>Начало — <code>code/byteback/title.asm</code>: полосы на бордюре с треском, потом рисуется заставка. FIRE — пропустить загрузку, ещё раз FIRE — играть.</li>
+	<li>Начало — <code>code/byteback/title.asm</code>: полосы на бордюре с треском, потом рисуется заставка. FIRE — пропустить загрузку, ещё раз FIRE — играть. Загрузка только при запуске (флаг <code>tape_done</code>), после игры заставка сразу.</li>
 	<li>Сколько идут красно-голубые полосы — <code>BBK_PILOT</code>, как быстро рисуется экран — <code>BBK_TAPE_BITS</code> (1 — около 5 секунд, 2 — около 10).</li>
 	<li>Картинка заставки — <code>assets/byteback/title.png</code>, как заменить — <a href="#byteback-title">здесь</a>.</li>
 	<li>Экран описания: заставка ждёт <code>BBK_TITLE_TIME</code> кадров и сменяется им, он виден <code>BBK_HELP_TIME</code> кадров. FIRE на описании — назад к заставке, FIRE на заставке — играть. Числа — в начале <code>code/byteback/help.asm</code>.</li>
 	<li>Тексты описания — <code>code/byteback/help_text.asm</code>: ряд, столбец, цвет, текст. Картинки — те же спрайты, что в игре, их порядок — <code>help_pics</code> в <code>help.asm</code>.</li>
 	<li>Тексты после игры — <code>txt_won</code>, <code>txt_killed</code>, <code>txt_starved</code> в конце <code>title.asm</code>: по две строки до 32 букв, только английский. Шрифт — <code>data/font/f_part_1.SpecCHR</code>.</li>
-	<li>Лабиринт новый в каждой игре. После игры — снова заставка с загрузкой.</li>
+	<li>Лабиринт новый в каждой игре. После игры и FIRE — сразу заставка, без загрузки.</li>
 </ul>
 </details>
 <details id="byteback-pics">

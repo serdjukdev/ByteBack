@@ -30,13 +30,16 @@ ROW_OVER_PRESS		equ	20
 ROW_CREDIT		equ	23		; title and help
 BBK_CREDIT_TIME		equ	125		; сколько кадров виден один текст нижней строки (50 = 1 секунда), 1..255
 
-; Loads like a tape, FIRE skips to the whole picture; then waits for FIRE.
+; First time loads like a tape, FIRE skips to the whole picture; then waits for FIRE.
 ; IN, OUT: interrupts off. Kills all but IX, IY
 title:
 	call	help_init
 	call	text_screen
 	call	Input.scan		; FIRE held since the last game is not a press
 	call	Input.scan
+	ld	a,(tape_done)
+	or	a
+	jr	nz,.whole		; loads only once, at the start
 	ld	a,TAPE_RED
 	ld	(tape_out),a
 	ld	b,BBK_PILOT
@@ -94,6 +97,8 @@ title:
 	or	c
 	jr	nz,.byte
 .whole:
+	ld	a,1
+	ld	(tape_done),a
 	xor	a
 	out	(#FE),a			; border off
 	nextreg	SLOT_7,BBK_MUS_PAGE
@@ -335,4 +340,5 @@ credit_no:	db	0		; } in this order
 credit_wave:	db	0
 
 tape_out:	db	0		; last byte sent to port #FE
+tape_done:	db	0		; 1: loaded once, the title comes at once; never reset
 starved:	db	0		; 1 = lost because the energy is over

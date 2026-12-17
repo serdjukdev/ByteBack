@@ -1,8 +1,73 @@
 # BYTE BACK
 
-A maze game for the ZX Spectrum Next, a tribute to Maziacs (1983, Don Priestley).
+A maze game for the ZX Spectrum Next, written in Z80N assembly.
+Inspired by **Maziacs** (1983, DK'Tronics) by **Don Priestley**.
 
-- Сборка и запуск: Ctrl+Shift+B в VS Code.
-- Как что сделать: `docs/guide.html`.
-- План и правила игры: `docs/plan.md`.
-- Служебные числа: `docs/magic_values.md`.
+## Story
+
+A program failed to load from tape: one byte got lost.
+You are a bit. Find the lost byte deep in the circuit board maze and bring it back to the port.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| W / A / S / D | up / left / down / right |
+| Space | FIRE: start the game, hold to see the map |
+| Joystick | port 1 (MD mode), button B is FIRE |
+
+## Things in the maze
+
+| Thing | What it does |
+|---|---|
+| Bit | This is you. Stand still too long and you fall asleep. |
+| Byte | The lost byte. Carry it to the green port in the start room. |
+| Bug | The monster. Fight it or run away. |
+| Soldering iron | Kills one bug for sure, then it is gone. |
+| Battery | Gives you energy. |
+| Lamp | Lights up the way: to the byte, or to the start if you carry the byte. |
+| Chip | A wall. |
+| Board | The floor. |
+
+## Rules
+
+1. The maze is 64x64 cells, has no edges (it wraps around) and is new every game.
+2. You start in a 3x3 room with the green port in the middle.
+3. The byte lies in another 3x3 room, at least 200 moves away.
+4. Soldering irons, batteries and lamps are built into the walls.
+5. To take a thing, push toward it: you stay in your cell.
+6. You carry one thing at a time; it is shown in the frame at the top.
+7. Carrying the byte and pushing a soldering iron swaps them.
+8. A battery is not taken while your energy is full.
+9. Every move and every fight costs energy; the bar at the top shows what is left.
+10. A lamp shows the way in yellow for 10 seconds, then the lamp is gone.
+11. With a soldering iron you always win a fight; without one you win 1 time in 4.
+12. Other bugs stand still while you fight.
+13. Stand still for 5 seconds and the bit falls asleep: a bug always kills a sleeping bit.
+14. A bug that cannot reach you for 5 seconds loses you and wanders off.
+15. Hold FIRE to see a big part of the maze; bugs keep moving and the sleep timer keeps running.
+16. You win when you bring the byte to the green port.
+17. You lose when a bug wins a fight or the battery runs out.
+
+## Building
+
+1. Requires Windows, VS Code and the bundled assembler `sjasmplus/sjasmplus.exe`.
+2. Open the folder in VS Code and press Ctrl+Shift+B: it assembles `code/launcher.asm` and starts an emulator.
+3. The output path of `ByteBack.nex` is set by `SAVENEX OPEN` at the end of `code/launcher.asm`; change it for your machine.
+4. The emulator path is in `.vscode/tasks.json`; change it for your machine.
+5. The game is a single `.nex` file for a Next with 1 MB, it reads nothing from the SD card.
+6. Graphics, music and sounds are made by Python scripts (Python 3 and Pillow) in `assets/byteback/`.
+
+## Documentation
+
+1. `docs/guide.html`: how things are done (in Russian).
+2. `docs/plan.md`: game design and decisions (in Russian).
+3. `docs/magic_values.md`: numbers used in the code.
+4. `docs/credits.md`: credits.
+
+## Credits
+
+1. Inspired by Maziacs, Don Priestley, DK'Tronics, 1983.
+2. In memory of Don Priestley (1940 - 2024), the author of Maziacs, Popeye and Trap Door.
+3. Created by Mr.Claude.
+4. Title music: Carry the Byte.
