@@ -24,4 +24,5 @@ MOB_DOT_FRAMES	equ	1
 PAT_FRAME	equ	19
 PAT_BAR_FULL	equ	23
 PAT_BAR_EMPTY	equ	24
-PATS_FILE	equ	25		; всего
+PAT_ARROW	equ	25
+PATS_FILE	equ	26		; всего

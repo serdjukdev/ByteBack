@@ -97,6 +97,7 @@ pre code { background: none; padding: 0; }
 		<a href="#byteback-pics">Картинки: где лежат, какой формат, анимация</a>
 		<a href="#byteback-music">Музыка заставки и описания</a>
 		<a href="#byteback-fx">Звуки</a>
+		<a href="#byteback-diff">Сложность, счёт и сохранение</a>
 		<a href="#byteback-credit">Бегущая цветом строка внизу заставки и описания</a>
 		<a href="#byteback-title">Заменить картинку заставки</a>
 	</div>
@@ -121,18 +122,22 @@ pre code { background: none; padding: 0; }
 <details id="memory">
 <summary>Где что лежит в памяти</summary>
 <pre>страница  слот  что
-#04-#05   4-5   запуск, ввод, звук, слои: с #8100; стек ниже
+#04-#05   4-5   запуск, ввод, звук, слои, тайлмап, файл, сложность: с #8100; стек ниже
 #06-#07   0-1   прерывания, буферы звука
+#0A       -     банк 5: тайлмап (карта, шрифт), пишется через слот 2
 #0E       2     экран ULA
 #10       6     код игры
 #11       3     лабиринт
 #12       3     заставка, шрифт, тексты описания
 #13-#14   3, 7  спрайты; в конце второй — звуки
 #15       7     музыка заставки
-#16-#5F   -     свободно</pre>
+#16       3     шрифт тайлмапа, при запуске копируется в банк 5
+#17-#5F   -     свободно</pre>
 <ul class="notes">
 	<li>Номера страниц — <code>code/base/defines.asm</code>.</li>
 	<li>Код игры должен влезть в одну страницу 8K. Не влез — сборка остановится на <code>ASSERT $ &lt;= #E000</code> в <code>byteback.asm</code>.</li>
+	<li>Сложность (<code>code/byteback/difficulty.asm</code>) лежит с кодом запуска, а не в странице игры: там нет места.</li>
+	<li>Буфер и имя файла для esxDOS — только в адресах #4000–#BFE0, поэтому сохранение тоже с кодом запуска.</li>
 	<li>Где кончился код, сборка пишет строкой <code>game code end</code>.</li>
 	<li>Игра рассчитана на Next 1 МБ. Для 2 МБ — последняя 1 в <code>SAVENEX CFG</code>.</li>
 </ul>
@@ -157,7 +162,7 @@ Space      FIRE: играть, обзор
 	<li>Запуск — <code>code/launcher.asm</code>: включает железо и по кругу зовёт <code>ByteBack.run</code>.</li>
 	<li>Сама игра — <code>code/byteback/byteback.asm</code>: заставка, лабиринт, цикл кадров, текст в конце.
 		<span class="where">страница <code>BBK_PAGE</code>, слот 6; план — <code>docs/plan.md</code></span></li>
-	<li>Общее для железа — <code>code/base/</code>: страницы памяти, ввод, звук, слои, прерывания.</li>
+	<li>Общее для железа — <code>code/base/</code>: страницы памяти, ввод, звук, слои, прерывания, тайлмап (<code>tilemap.asm</code>), файлы (<code>esxdos.asm</code>), сохранение (<code>save.asm</code>).</li>
 	<li>Закончить игру: записать в <code>ByteBack.result</code> 1 (победа) или 0 (проигрыш).</li>
 	<li>Своя переменная, которая меняется в игре: сбросить её в <code>new_maze</code> в <code>byteback.asm</code>.
 		<span class="where">игра не грузится заново: без сброса останется число из прошлой игры</span></li>
@@ -166,19 +171,18 @@ Space      FIRE: играть, обзор
 	<li>Герой — бит. Программа не загрузилась с ленты: потерялся один байт, его надо найти и вернуть в разъём.</li>
 	<li>В коде и ниже в статье предметы зовутся по роли: сокровище — байт, меч — паяльник, еда — батарейка, пленник (узник) — лампочка, монстр — жук, старт — разъём, стена — микросхема, пол — плата.</li>
 	<li>Генератор лабиринта — <code>code/byteback/maze.asm</code>, вызов <code>call build</code>; каждый раз новый.</li>
-	<li>Сколько стен пробить ради колец — <code>BBK_LOOPS</code> (0..40). Больше колец — короче путь до сокровища, и место для него ищется дольше.</li>
-	<li>Расстояние до сокровища — <code>BBK_MIN_NODES</code>, в узлах: 100 узлов = 200 ходов.</li>
+	<li>Сколько стен пробить ради колец и как далеко сокровище — по сложности, <a href="#byteback-diff">здесь</a>.</li>
 	<li>Места на таком расстоянии нет — лабиринт строится заново, стен пробивается на <code>BBK_LOOPS_STEP</code> меньше.</li>
 	<li>Клетка карты: <code>MZ_WALL</code>, <code>MZ_FLOOR</code>, <code>MZ_START</code>, с <code>MZ_ITEMS</code> — предметы (<code>MZ_TREASURE</code>, <code>MZ_SWORD</code>, <code>MZ_FOOD</code>, <code>MZ_PRISONER</code>); адрес по x, y даёт <code>cell_addr</code>.</li>
 	<li>Скорость героя — <code>BBK_SPEED</code> в <code>code/byteback/hero.asm</code>, пикселей за кадр: 1, 2, 3, 4, 6 или 8 (24 должно делиться без остатка).</li>
 	<li>Поле, скрол и дорисовка — <code>code/byteback/field.asm</code>. Экран ULA — кольцо 32x24 знакоместа, за кадр дорисовывается не больше одного столбца или ряда, сразу после <code>halt</code>.</li>
 	<li>Видно 248x184 пикселя: по 4 с каждой стороны срезает обрезка, под ней появляются новые столбцы и ряды.</li>
 	<li>Зажаты две кнопки — герой сначала поворачивает, если там свободно, иначе идёт прямо.</li>
-	<li>Сколько мечей и еды — <code>BBK_SWORDS</code> (= числу монстров), <code>BBK_FOODS</code> в <code>maze.asm</code>.</li>
+	<li>Мечей столько же, сколько монстров; еды — <code>BBK_FOODS</code> в <code>maze.asm</code>.</li>
 	<li>Энергия — <code>BBK_ENERGY_MAX</code> (длина полосы, 1 = пиксель), <code>BBK_ENERGY_MOVES</code> (на сколько ходов хватает полной полосы, больше 224), <code>BBK_FOOD_ENERGY</code> (сколько пикселей полосы даёт еда) в <code>hero.asm</code>.</li>
 	<li>Предмет берётся нажатием в его сторону: <code>use_item</code> в <code>hero.asm</code>. Кнопку можно держать на ходу: в каждой новой клетке она берёт снова, в одной клетке — один раз на нажатие (<code>use_lock</code>). На его месте стена, в комнате сокровища — пол.</li>
 	<li>Меч и сокровище меняются местами. Энергия полная — еда остаётся.</li>
-	<li>Монстры — <code>code/byteback/mobs.asm</code>. Сколько — <code>BBK_MOBS</code> (до 64), скорость — <code>BBK_MOB_SPEED</code>, с какого расстояния чуют героя — <code>BBK_MOB_SEE</code>, как часто всё же идут куда попало — <code>BBK_MOB_LAZY</code> (из 256).</li>
+	<li>Монстры — <code>code/byteback/mobs.asm</code>. Сколько — по сложности, <code>DIFF_*_MOBS</code> в <code>difficulty.asm</code>; мест под них — <code>BBK_MOBS</code> (до 64, не меньше самого большого <code>DIFF_*_MOBS</code>), скорость — <code>BBK_MOB_SPEED</code>, с какого расстояния чуют героя — <code>BBK_MOB_SEE</code>, как часто всё же идут куда попало — <code>BBK_MOB_LAZY</code> (из 256).</li>
 	<li>Рядом с героем монстр идёт к нему напрямую и обходов не ищет; вдали бродит.</li>
 	<li>Монстр топчется рядом и не может дойти — через <code>BBK_MOB_WAIT</code> кадров теряет героя и <code>BBK_MOB_BORED</code> кадров бродит сам. «Топчется» = не ушёл дальше <code>BBK_MOB_SPAN</code> клеток.</li>
 	<li>Как далеко монстры друг от друга в начале — <code>BBK_MOB_APART</code>, клеток.</li>
@@ -242,7 +246,8 @@ lamp.png       лампочка, узник на стене                     
 <p><b>Верхняя строка</b> — <code>assets/byteback/sprites/</code>, без кадров</p>
 <pre>frame.png      рамочка, 24x24; предмет 16x16 ложится в середину, в рамочке он тоже анимируется и качается
 bar_full.png   кусок полосы энергии, полный, 16x16
-bar_empty.png  кусок полосы энергии, пустой, 16x16</pre>
+bar_empty.png  кусок полосы энергии, пустой, 16x16
+arrow.png      стрелка выбора сложности на заставке, 16x16, вправо</pre>
 <p><b>Обзор</b> (держишь FIRE) — <code>assets/byteback/view/</code>, PNG 8x8</p>
 <pre>wall, floor, start, byte, iron, battery, lamp   клетки, цвета Спектрума
 hero, bug                                       спрайты, кадры в ряд: 16x8 — два     SPEED_VIEW</pre>
@@ -314,13 +319,38 @@ hero, bug                                       спрайты, кадры в р
 	<li>Код и звуки лежат в конце страниц картинок, с <code>FX_OFFSET</code>: 2 КБ на всё, картинок из-за этого не больше 56.</li>
 </ul>
 </details>
+<details id="byteback-diff">
+<summary>Сложность, счёт и сохранение</summary>
+<ol>
+	<li>На заставке влево/вправо листают сложность по кругу: EASY, NORMAL, HARD. FIRE — играть с ней.</li>
+	<li>Числа сложности — в начале <code>code/byteback/difficulty.asm</code>: <code>DIFF_*_LOOPS</code>, <code>DIFF_*_NODES</code>, <code>DIFF_*_MOBS</code> (жуков, паяльников столько же), что значат — написано там же.</li>
+	<li>Жуков больше, чем <code>BBK_MOBS</code> в <code>mobs.asm</code>, — сначала поднять его, до 64; каждый жук — байты в странице игры.</li>
+	<li>Сложность при первом запуске, пока нет файла, — <code>DIFF_START</code> там же.</li>
+	<li>Ряд слова сложности — <code>ROW_DIFF</code>, первый ряд счёта — <code>ROW_STATS</code>, там же, ряды ULA с 0.</li>
+	<li>Счёт — столбиком у левого края: сложность, <code>WON</code>, <code>LOST</code>, <code>RATE</code> в процентах. Столбец — <code>STATS_COL</code> из 80: 0 — край тайлмапа на бордюре, 8 — край картинки.</li>
+	<li>Стрелки — спрайт <code>assets/byteback/sprites/arrow.png</code>, 16x16, смотрит вправо; левая — он же, отражённый.</li>
+	<li>Как далеко стрелки отходят — <code>ARROW_SWING</code>, зазор до слова — <code>ARROW_GAP</code>, в пикселях.</li>
+	<li>Цвета слова и счёта — <code>colours</code> в <code>difficulty.asm</code>, строки 8 и 9 списка.</li>
+	<li>Счёт у каждой сложности свой.</li>
+	<li>Файл — <code>byteback.sav</code> рядом с <code>.nex</code>, 13 байт: сложность, потом по 2 слова (победы, поражения) на каждую.</li>
+	<li>Файл читается один раз при запуске, пишется при старте игры (сложность) и после её конца (счёт).</li>
+</ol>
+<ul class="notes">
+	<li>Нет файла или он битый — счёт с нуля, сложность <code>DIFF_START</code>.</li>
+	<li>Пока пишется файл, звук остановлен: ПЗУ в слотах 0-1, а звук читает свои буферы оттуда.</li>
+	<li>Слово, счёт и нижняя строка — на тайлмапе поверх картинки, шрифтом с обводкой. Счёт — 80 знаков в ряду: копер включает этот режим только на <code>STATS_ROWS</code> рядов с <code>ROW_STATS</code>.</li>
+	<li>Шрифт тайлмапа делает <code>convert.bat</code> из <code>data/font/f_part_1.SpecCHR</code>: сам обводит буквы и пишет <code>data/byteback/tiles.bin</code>.</li>
+	<li>Цвет точки тайла: 0 — прозрачно, 1 — обводка (чёрная), 2 — буква.</li>
+</ul>
+</details>
 <details id="byteback-credit">
 <summary>Бегущая цветом строка внизу заставки и описания</summary>
 <ol>
 	<li>Тексты — <code>credit_texts</code> в <code>code/byteback/help_text.asm</code>, только английский.</li>
 	<li>В каждом ровно 32 знака: короткий дополнить пробелами с двух сторон.</li>
 	<li>Сколько виден один текст — <code>BBK_CREDIT_TIME</code> в <code>code/byteback/title.asm</code>, 50 = 1 секунда.</li>
-	<li>Цвета — <code>credit_inks</code> там же, ровно 8.</li>
+	<li>Цвета — первые 8 в <code>colours</code> в <code>code/byteback/difficulty.asm</code>, RRRGGGBB, #E3 нельзя: он прозрачный.</li>
+	<li>Строка — на тайлмапе, поверх картинки заставки; ряд — <code>ROW_CREDIT</code> в <code>title.asm</code>.</li>
 </ol>
 </details>
 <details id="byteback-title">
@@ -335,7 +365,7 @@ hero, bug                                       спрайты, кадры в р
 	<li>Цвета — 15 цветов Спектрума, в каждом квадрате 8x8 не больше двух, яркий с обычным не смешивать. Числа цветов — <a href="#byteback-pics">здесь</a>.</li>
 	<li>Ошибся с цветом — <code>convert.bat</code> назовёт точку или квадрат и файлы игры не тронет.</li>
 	<li>Строки пикселей 56–63 оставить пустыми: там игра пишет <code>PRESS FIRE</code>. Другой ряд — <code>ROW_PRESS</code> в <code>code/byteback/title.asm</code>, ряды считаются с 0.</li>
-	<li>Строки 184–191 закрывает <a href="#byteback-credit">надпись об авторах</a>.</li>
+	<li>На строках 184–191 поверх картинки идёт <a href="#byteback-credit">надпись об авторах</a>, на рядах <code>ROW_DIFF</code> и <code>ROW_STATS</code> — <a href="#byteback-diff">сложность и счёт</a>; картинка видна между буквами.</li>
 	<li>Готовый <code>.scr</code> поверх <code>title.scr</code> не класть: следующий <code>convert.bat</code> затрёт его картинкой из <code>title.png</code>.</li>
 </ul>
 </details>

@@ -3,11 +3,9 @@
 ; 32x32 nodes, D = y, E = x (0..31); walls between them. A node step = 2 moves.
 ; Works in BBK_MAP_PAGE (SLOT_3). Directions DIR_*: opposite = xor 2.
 
-BBK_LOOPS		equ	20		; стен пробить ради кольцевых путей, 0..40; больше - короче путь до сокровища
-BBK_LOOPS_STEP		equ	4		; на сколько меньше, если места для сокровища не нашлось
-BBK_MIN_NODES		equ	100		; от комнаты старта до комнаты сокровища, узлов (1 узел = 2 хода), 1..253
+; Сколько стен пробить и как далеко сокровище - по сложности: code/byteback/difficulty.asm
+BBK_LOOPS_STEP		equ	4		; на сколько меньше стен, если места для сокровища не нашлось
 
-BBK_SWORDS		equ	BBK_MOBS	; мечей в лабиринте: сколько монстров
 BBK_FOODS		equ	24		; еды в лабиринте
 BBK_PRISONERS		equ	12		; пленников, показывают путь
 
@@ -46,13 +44,18 @@ BACK_FIRST		equ	5		; first node: carving ends here
 STEPS_NONE		equ	#FF
 STEPS_MAX		equ	#FE		; steps stop growing here
 
-	ASSERT	BBK_MIN_NODES >= 1 && BBK_MIN_NODES < STEPS_MAX
-
 ; New maze. rnd_init before. OUT: start_cell, treasure_at, treasure_steps.
 ; No place for the treasure: again with fewer loops. Kills all but IX, IY
 build:
-	ld	a,BBK_LOOPS
+	call	Difficulty.params
+	ld	a,(hl)
 	ld	(loops_now),a
+	inc	hl
+	ld	a,(hl)
+	ld	(min_steps),a
+	inc	hl
+	ld	a,(hl)
+	ld	(mob_count),a
 .again:
 	call	carve
 	call	open_loops
@@ -71,8 +74,9 @@ build:
 ; Swords, food, prisoners into closed walls between two nodes: a passage on both sides.
 ; Kills A, BC, DE, HL
 place_items:
+	ld	a,(mob_count)		; a sword for every monster
+	ld	b,a
 	ld	a,MZ_SWORD
-	ld	b,BBK_SWORDS
 	call	.put
 	ld	a,MZ_FOOD
 	ld	b,BBK_FOODS
@@ -289,7 +293,7 @@ queue_put:
 	ld	(wave_wr),hl
 	ret
 
-; Random room 3x3, all 4 nodes reached and BBK_MIN_NODES away at least,
+; Random room 3x3, all 4 nodes reached and min_steps - 1 away at least,
 ; treasure in its centre. OUT: CF = 1 done, 0 - no such place.
 ; Cutting it later cannot make the way to it shorter. Kills A, BC, DE, HL
 treasure_room:
@@ -332,7 +336,8 @@ scan_rooms:
 	ld	de,0
 .node:
 	call	room_steps
-	cp	BBK_MIN_NODES + 1
+	ld	hl,min_steps
+	cp	(hl)
 	jr	c,.next
 	ld	hl,(scan_left)
 	ld	a,h
@@ -534,6 +539,7 @@ rnd_node:
 
 seed:		dw	1
 loops_now:	db	0		; walls to open in this try
+min_steps:	db	0		; room_steps of the treasure room at least: nodes + 1
 start_node:	dw	0		; top left node of the start room (x, y)
 start_cell:	dw	0		; centre of the start room: x, y
 treasure_at:	dw	0		; where the treasure lies now; not used while he carries it

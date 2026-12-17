@@ -1,0 +1,415 @@
+; Сложность: числа генератора, строка выбора на заставке со стрелками, счёт побед.
+; Lies with the launcher code (pages #04-#05), not in the game page BBK_PAGE:
+; that one is full. The word and the score - tilemap.asm, arrows - sprites,
+; the choice and the score are kept by save.asm.
+
+	module	Difficulty
+
+; Сложность. LOOPS - сколько стен пробить ради кольцевых путей, 0..255:
+; больше - больше обходов, путь до байта короче, легче.
+; NODES - не ближе скольких узлов от старта лежит байт, 1..253 (1 узел = 2 хода):
+; меньше - ближе, легче. Места на таком расстоянии нет - лабиринт строится заново,
+; стен пробивается на BBK_LOOPS_STEP меньше (maze.asm); много колец и большое
+; NODES - экран дольше чёрный.
+; MOBS - жуков, 1..BBK_MOBS (mobs.asm, места под жуков); паяльников столько же.
+DIFF_EASY_LOOPS		equ	60
+DIFF_EASY_NODES		equ	50
+DIFF_EASY_MOBS		equ	32
+DIFF_NORMAL_LOOPS	equ	40
+DIFF_NORMAL_NODES	equ	70
+DIFF_NORMAL_MOBS	equ	40
+DIFF_HARD_LOOPS		equ	20
+DIFF_HARD_NODES		equ	100
+DIFF_HARD_MOBS		equ	48
+DIFF_START		equ	1		; 0 easy, 1 normal, 2 hard: пока нет файла сохранения
+DIFFS			equ	3
+
+ROW_DIFF		equ	10		; ряд ULA 0..23: слово сложности, 40 знаков в ряду
+ROW_STATS		equ	12		; ряд ULA 1..20: первая строка счёта; узкие буквы, 80 знаков в ряду
+STATS_COL		equ	0		; столбец счёта из 80: 0 - левый край тайлмапа (на бордюре), 8 - левый край картинки
+STATS_ROWS		equ	4		; строк счёта: сложность, победы, поражения, процент
+ARROW_GAP		equ	4		; пикселей между словом и стрелкой
+ARROW_SWING		equ	6		; на сколько пикселей стрелки отходят от слова и назад, 0..15
+ATTR_DIFF		equ	8 << 4		; палитра слова: номер в colours
+ATTR_STATS		equ	9 << 4		; палитра счёта
+
+SPR_ARROW		equ	ByteBack.HELP_PICS	; sprites: left arrow, right arrow
+ARROW_Y			equ	32 + ROW_DIFF * 8 - 4
+ARROW_MIRROR		equ	%00001000	; sprite attribute 2: X mirror
+	ASSERT	SPR_ARROW + 2 <= ByteBack.SPR_POOL
+	ASSERT	ARROW_SWING <= 15 && ROW_DIFF <= 23
+	ASSERT	DIFF_EASY_NODES >= 1 && DIFF_EASY_NODES < ByteBack.STEPS_MAX
+	ASSERT	DIFF_NORMAL_NODES >= 1 && DIFF_NORMAL_NODES < ByteBack.STEPS_MAX
+	ASSERT	DIFF_HARD_NODES >= 1 && DIFF_HARD_NODES < ByteBack.STEPS_MAX
+	ASSERT	DIFF_EASY_MOBS >= 1 && DIFF_EASY_MOBS <= ByteBack.BBK_MOBS
+	ASSERT	DIFF_NORMAL_MOBS >= 1 && DIFF_NORMAL_MOBS <= ByteBack.BBK_MOBS
+	ASSERT	DIFF_HARD_MOBS >= 1 && DIFF_HARD_MOBS <= ByteBack.BBK_MOBS
+
+; OUT: HL - numbers of the chosen difficulty: loops, nodes + 1, mobs, name.
+; Kills A, B
+params:
+	ld	a,(Save.difficulty)
+	ld	b,a
+	add	a,a
+	add	a,a
+	add	a,b			; DIFF_SIZE
+	ld	hl,table
+	add	hl,a
+	ret
+
+; Title: the word, the arrows by it, the score of this difficulty.
+; Kills all but IX, IY
+show:
+	ld	a,1
+	ld	(shown),a
+	call	params
+	add	hl,DIFF_NAME
+	ld	a,(hl)
+	inc	hl
+	ld	h,(hl)
+	ld	l,a
+	ld	b,ROW_DIFF + Tilemap.TM_BORDER
+	ld	c,ATTR_DIFF
+	call	Tilemap.print40
+	ld	b,a			; length
+	ld	a,32
+	sub	b
+	srl	a
+	ld	e,a
+	ld	d,8
+	mul	d,e			; left of the word, px
+	add	de,32 - ARROW_GAP - 16
+	ld	(left_x),de
+	ld	e,b
+	ld	d,8
+	mul	d,e
+	ld	hl,(left_x)
+	add	hl,de
+	add	hl,16 + ARROW_GAP * 2
+	ld	(right_x),hl
+	jp	stats_show
+
+; Help, the game: no word, score, arrows. Kills all but IX, IY
+hide:
+	xor	a
+	ld	(shown),a
+	nextreg	#34,SPR_ARROW
+	nextreg	#38,ByteBack.SPR_OFF
+	nextreg	#34,SPR_ARROW + 1
+	nextreg	#38,ByteBack.SPR_OFF
+	ld	hl,none
+	ld	b,ROW_DIFF + Tilemap.TM_BORDER
+	ld	c,0
+	call	Tilemap.print40
+	jp	Tilemap.wipe80
+
+; On the title, after Input.scan: left / right - the next difficulty, in a ring.
+; OUT: NZ - changed. Kills all but IX, IY
+keys:
+	ld	a,(shown)
+	or	a
+	ret	z			; the help
+	ld	a,(Input.pressed)
+	and	Input.ACT_LEFT | Input.ACT_RIGHT
+	ret	z
+	ld	hl,Save.difficulty
+	and	Input.ACT_LEFT
+	ld	a,(hl)
+	jr	z,.right
+	or	a
+	jr	nz,.down
+	ld	a,DIFFS
+.down:
+	dec	a
+	jr	.set
+.right:
+	inc	a
+	cp	DIFFS
+	jr	c,.set
+	xor	a
+.set:
+	ld	(hl),a
+	call	show
+	or	1			; NZ
+	ret
+
+; Once a frame on the title: sprites on, the arrows go away from the word and
+; back. Kills A, BC, DE, HL
+arrows:
+	ld	a,(shown)
+	or	a
+	ret	z
+	nextreg	LAYER_ORDER,LAYERS_GAME
+	ld	hl,phase
+	inc	(hl)
+	ld	a,(hl)
+	and	63
+	ld	hl,swing
+	add	hl,a
+	ld	d,(hl)
+	ld	e,ARROW_SWING
+	mul	d,e
+	add	de,128
+	ld	e,d
+	ld	d,0			; DE - px
+	ld	hl,(left_x)
+	or	a
+	sbc	hl,de
+	ld	a,SPR_ARROW
+	ld	c,ARROW_MIRROR
+	call	arrow
+	ld	hl,(right_x)
+	add	hl,de
+	ld	a,SPR_ARROW + 1
+	ld	c,0
+; A - sprite, HL - x, C - attribute 2. Kills A
+arrow:
+	nextreg	#34,a
+	ld	a,l
+	nextreg	#35,a
+	nextreg	#36,ARROW_Y
+	ld	a,h
+	and	1
+	or	c
+	nextreg	#37,a
+	nextreg	#38,ByteBack.PAT_ARROW | ByteBack.SPR_ON
+	nextreg	#39,0
+	ret
+
+; A - 1 won, 0 lost: + 1 to the score of this difficulty, the file written.
+; Interrupts off, sound stopped. Kills all but IY
+count:
+	ld	b,a
+	ld	a,(Save.difficulty)
+	add	a,a
+	add	a,a
+	ld	hl,Save.stats + 2	; lost
+	add	hl,a
+	ld	a,b
+	or	a
+	jr	z,.add
+	dec	hl
+	dec	hl			; won
+.add:
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	inc	de
+	ld	a,d
+	or	e
+	jr	z,.full			; 65535 stays
+	ld	(hl),d
+	dec	hl
+	ld	(hl),e
+.full:
+	jp	Save.write
+
+; Score of this difficulty at the left, a line each: its name, won, lost,
+; won of all in per cent. Kills all but IX, IY
+stats_show:
+	call	Tilemap.wipe80
+	call	params
+	add	hl,DIFF_NAME
+	ld	a,(hl)
+	inc	hl
+	ld	h,(hl)
+	ld	l,a
+	ld	b,0
+	call	.line
+	ld	a,(Save.difficulty)
+	add	a,a
+	add	a,a
+	ld	hl,Save.stats
+	add	hl,a
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	inc	hl
+	ld	(won),de
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	ld	(lost),de
+	ld	hl,txt_won
+	ld	de,(won)
+	ld	b,1
+	call	.number
+	ld	hl,txt_lost
+	ld	de,(lost)
+	ld	b,2
+	call	.number
+	ld	hl,(won)
+	ld	de,(lost)
+	call	percent
+	push	af
+	ld	de,buf
+	ld	hl,txt_rate
+	call	copy
+	pop	af
+	ld	l,a
+	ld	h,0
+	call	number
+	ld	a,'%'
+	ld	(de),a
+	inc	de
+	xor	a
+	ld	(de),a
+	ld	hl,buf
+	ld	b,3
+; B - line, HL - text
+.line:
+	ld	e,STATS_COL
+	ld	c,ATTR_STATS
+	jp	Tilemap.print80
+; HL - word, DE - number, B - line
+.number:
+	push	bc
+	push	de
+	ld	de,buf
+	call	copy
+	pop	hl
+	call	number
+	xor	a
+	ld	(de),a
+	pop	bc
+	ld	hl,buf
+	jr	.line
+
+; HL - text, 0 at the end, DE - where. OUT: DE - after it. Kills A, HL
+copy:
+	ld	a,(hl)
+	or	a
+	ret	z
+	ld	(de),a
+	inc	hl
+	inc	de
+	jr	copy
+
+; HL - number, DE - where: digits without leading zeros. OUT: DE - after
+; them. Kills A, BC, HL
+number:
+	xor	a
+	ld	(lead),a
+	ld	bc,-10000
+	call	.digit
+	ld	bc,-1000
+	call	.digit
+	ld	bc,-100
+	call	.digit
+	ld	bc,-10
+	call	.digit
+	ld	a,l
+	add	a,'0'
+	ld	(de),a
+	inc	de
+	ret
+.digit:
+	ld	a,'0' - 1
+.sub:
+	inc	a
+	add	hl,bc
+	jr	c,.sub
+	sbc	hl,bc			; CF = 0 here: back
+	cp	'0'
+	jr	nz,.put
+	ld	a,(lead)
+	or	a
+	ret	z			; a leading zero
+	ld	a,'0'
+.put:
+	ld	(de),a
+	inc	de
+	ld	a,1
+	ld	(lead),a
+	ret
+
+; HL - won, DE - lost. OUT: A - won of all, per cent, rounded down; no
+; games - 0. Big numbers are halved both till the sum < 655: won * 100 fits
+; 16 bit. Kills BC, DE, HL
+percent:
+	push	hl
+	add	hl,de
+	jr	c,.halve
+	ld	bc,655
+	or	a
+	sbc	hl,bc
+	jr	nc,.halve
+	add	hl,bc
+	ld	b,h
+	ld	c,l			; BC - all games
+	pop	hl
+	ld	a,b
+	or	c
+	ret	z
+	add	hl,hl
+	add	hl,hl			; 4 won
+	push	hl
+	add	hl,hl
+	add	hl,hl
+	add	hl,hl			; 32
+	push	hl
+	add	hl,hl			; 64
+	pop	de
+	add	hl,de
+	pop	de
+	add	hl,de			; 100
+	ld	a,-1
+.div:
+	inc	a
+	or	a
+	sbc	hl,bc
+	jr	nc,.div
+	ret
+.halve:
+	pop	hl
+	srl	h
+	rr	l
+	srl	d
+	rr	e
+	jr	percent
+
+; loops, nodes + 1 (maze.asm compares with it), mobs, name
+DIFF_NAME		equ	3
+DIFF_SIZE		equ	5
+table:
+	db	DIFF_EASY_LOOPS, DIFF_EASY_NODES + 1, DIFF_EASY_MOBS
+	dw	txt_easy
+	db	DIFF_NORMAL_LOOPS, DIFF_NORMAL_NODES + 1, DIFF_NORMAL_MOBS
+	dw	txt_normal
+	db	DIFF_HARD_LOOPS, DIFF_HARD_NODES + 1, DIFF_HARD_MOBS
+	dw	txt_hard
+	ASSERT	$ - table == DIFFS * DIFF_SIZE
+
+txt_easy:	db	"EASY",0
+txt_normal:	db	"NORMAL",0
+txt_hard:	db	"HARD",0
+txt_won:	db	"WON ",0
+txt_lost:	db	"LOST ",0
+txt_rate:	db	"RATE ",0
+none:		db	0
+
+; Цвета букв тайлмапа, RRRGGGBB (#E3 - прозрачный, нельзя). Номер в списке -
+; палитра: 0..7 бегут по нижней строке, дальше ATTR_DIFF, ATTR_STATS.
+colours:
+	db	#FF, #FC, #1C, #1F, #FF, #1F, #C3, #FC
+	db	#FC			; 8: слово сложности
+	db	#FF			; 9: счёт
+COLOURS		equ	$ - colours
+
+; 64 frames: 255 * (1 - cos) / 2
+swing:
+	db	0, 1, 2, 5, 10, 15, 21, 29, 37, 47, 57, 67, 79, 90, 103, 115
+	db	127, 140, 152, 165, 176, 188, 198, 208, 218, 226, 234, 240, 245, 250, 253, 254
+	db	255, 254, 253, 250, 245, 240, 234, 226, 218, 208, 198, 188, 176, 165, 152, 140
+	db	128, 115, 103, 90, 79, 67, 57, 47, 37, 29, 21, 15, 10, 5, 2, 1
+
+shown:		db	0		; 1: the title is seen, keys and arrows work
+phase:		db	0
+left_x:		dw	0		; sprite x of the arrows next to the word
+right_x:	dw	0
+lead:		db	0		; number: a digit was written
+won:		dw	0
+lost:		dw	0
+buf:		ds	32
+
+	endmodule

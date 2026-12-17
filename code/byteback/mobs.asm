@@ -3,7 +3,7 @@
 ; MZ_MOB, so two of them never stand in one. Not clever: the straight way to
 ; the hero or a random one. Sprites: spr_put (anim.asm), only those in the window.
 
-BBK_MOBS		equ	48		; сколько монстров, 1..64
+BBK_MOBS		equ	48		; мест под монстров, 1..64: не меньше, чем на любой сложности; сколько их - difficulty.asm
 BBK_MOB_SPEED		equ	2		; пикселей за кадр: 1, 2, 3, 4; герой - BBK_SPEED
 BBK_MOB_FREE		equ	10		; при старте не ближе к герою, узлов (1 узел = 2 хода)
 BBK_MOB_APART		equ	6		; при старте друг от друга, клеток хотя бы по одной оси
@@ -35,7 +35,7 @@ MOB_SIZE		equ	9
 MOB_REACH		equ	15		; fight: this px or nearer on both axes
 MOB_OFS			equ	32 + BBK_MARGIN + (BBK_CELL - 16) / 2 - BBK_CELL	; window px + BBK_CELL -> sprite
 
-; After build: all of them to random nodes, BBK_MOB_APART from each other
+; After build: mob_count of them to random nodes, BBK_MOB_APART from each other
 ; (256 tries, then anywhere). Kills A, BC, DE, HL, IX
 mobs_place:
 	ld	ix,mobs
@@ -44,7 +44,8 @@ mobs_place:
 	ld	bc,BBK_MOBS * MOB_SIZE - 1
 	ld	(hl),0
 	ldir
-	ld	b,BBK_MOBS
+	ld	a,(mob_count)
+	ld	b,a
 .mob:
 	xor	a
 	ld	(place_tries),a
@@ -85,7 +86,7 @@ mobs_place:
 .near:
 	push	bc
 	ld	hl,mobs
-	ld	a,BBK_MOBS
+	ld	a,(mob_count)
 	sub	b
 	jr	z,.alone		; the first one, CF = 0
 	ld	b,a
@@ -417,4 +418,5 @@ mob_go:
 	ret
 
 place_tries:	db	0		; mobs_place: bad places for this one
+mob_count:	db	0		; monsters of this game, the rest of mobs are off (difficulty.asm)
 mobs:		block	BBK_MOBS * MOB_SIZE, 0

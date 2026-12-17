@@ -8,6 +8,7 @@
   title.png      256x192, заставка; те же цвета и правило двух цветов          -> title.scr
   Кадры спрайта - в ряд в одном PNG: 32x16 = 2 кадра. Без кадров: frame 24x24, bar_*.
   Номера картинок и число кадров - в code/byteback/_pics.asm, его пишет этот скрипт.
+  data/font/f_part_1.SpecCHR - шрифт тайлмапа с обводкой, 4 бита на точку     -> tiles.bin
 Все картинки сразу для просмотра: check.png.
 """
 import os
@@ -26,10 +27,14 @@ ANIMATED = [("sprites/hero", 16, "HERO"), ("sprites/sit", 16, "SIT"), ("sprites/
             ("sprites/bug", 16, "MOB"), ("sprites/iron", 16, "SWORD"), ("sprites/byte", 16, "TREASURE"),
             ("sprites/battery", 16, "FOOD"), ("sprites/lamp", 16, "PRISONER"),
             ("view/hero", 8, "HERO_DOT"), ("view/bug", 8, "MOB_DOT")]
-# без кадров; frame - 4 куска 16x16 подряд; bar_empty сразу после bar_full
-SINGLE = [("sprites/frame", 24, "FRAME"), ("sprites/bar_full", 16, "BAR_FULL"), ("sprites/bar_empty", 16, "BAR_EMPTY")]
+# без кадров; frame - 4 куска 16x16 подряд; bar_empty сразу после bar_full; arrow - стрелка заставки
+SINGLE = [("sprites/frame", 24, "FRAME"), ("sprites/bar_full", 16, "BAR_FULL"), ("sprites/bar_empty", 16, "BAR_EMPTY"),
+          ("sprites/arrow", 16, "ARROW")]
 PATTERNS_MAX = 56       # дальше в страницах спрайтов лежат звуки (FX_OFFSET в byteback.asm)
 TRANSPARENT = 0xE3      # SPR_TRANSPARENT
+FONT = os.path.join(HERE, "..", "..", "data", "font", "f_part_1.SpecCHR")
+FONT_CHARS = 96         # 32..127, Tilemap.TM_CHARS
+TILE_EMPTY, TILE_EDGE, TILE_INK = 0, 1, 2   # цвета тайла: прозрачно, обводка, буква
 
 # 15 цветов Спектрума: (R, G, B) -> (номер 0..7, яркий)
 ZX = []
@@ -112,6 +117,35 @@ def title():
     return bytes(lines) + attrs
 
 
+def font_tiles():
+    """Шрифт для тайлмапа: знак 8x8, 4 бита на точку, слева старшие. Вокруг буквы - обводка."""
+    if not os.path.exists(FONT):
+        errors.append("data/font/f_part_1.SpecCHR: нет файла")
+        return b""
+    data = open(FONT, "rb").read()
+    if len(data) != FONT_CHARS * 8:
+        errors.append(f"f_part_1.SpecCHR: {len(data)} байт, а нужно {FONT_CHARS * 8}")
+        return b""
+    out = bytearray()
+    for ch in range(FONT_CHARS):
+        rows = data[ch * 8:ch * 8 + 8]
+
+        def ink(x, y):
+            return 0 <= x < 8 and 0 <= y < 8 and rows[y] >> (7 - x) & 1
+
+        def colour(x, y):
+            if ink(x, y):
+                return TILE_INK
+            if any(ink(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                return TILE_EDGE
+            return TILE_EMPTY
+
+        for y in range(8):
+            for x in range(0, 8, 2):
+                out.append(colour(x, y) << 4 | colour(x + 1, y))
+    return bytes(out)
+
+
 def sprite(img, size):
     """Один кадр: куски 16x16, байт на точку RRRGGGBB."""
     out = bytearray()
@@ -149,6 +183,7 @@ def main():
     cells = [cell(f"cells/{n}", 24) for n in CELLS]
     view = [cell(f"view/{n}", 8) for n in VIEW]
     screen = title()
+    tiles = font_tiles()
     sprites, total, frames = [], 0, []
     equ = ["; Пишет assets/byteback/convert.py, руками не править.",
            "; Номера картинок в sprites.bin и сколько у них кадров.", ""]
@@ -176,7 +211,8 @@ def main():
     files = {"cells.bin": b"".join(p + a for p, a in cells),
              "view.bin": b"".join(p for p, _ in view) + b"".join(a for _, a in view),
              "sprites.bin": b"".join(sprites),
-             "title.scr": screen}
+             "title.scr": screen,
+             "tiles.bin": tiles}
     for name, data in files.items():
         with open(os.path.join(OUT, name), "wb") as f:
             f.write(data)

@@ -1,8 +1,9 @@
 ; Заставка BYTE BACK: загрузка с ленты (бордюр, треск, экран .scr), тексты после игры.
 ; SLOT_3 = BBK_GFX_PAGE: BBK_TITLE - the picture, BBK_FONT - font,
-; ASCII only: the game speaks English. No sprites while it is shown.
-; After the loading music plays (music.asm in SLOT_7). Waits too long - the
-; help (help.asm), then the title again.
+; ASCII only: the game speaks English. After the loading music plays
+; (music.asm in SLOT_7), the tilemap shows the difficulty, the score and the
+; line at the bottom; sprites - only the arrows (difficulty.asm). Waits too
+; long - the help (help.asm), then the title again.
 
 BBK_TITLE		equ	#6000		; data/byteback/title.scr
 BBK_FONT		equ	BBK_TITLE + 6912	; chars 32..127
@@ -29,6 +30,7 @@ ROW_OVER_2		equ	12
 ROW_OVER_PRESS		equ	20
 ROW_CREDIT		equ	23		; title and help
 BBK_CREDIT_TIME		equ	125		; сколько кадров виден один текст нижней строки (50 = 1 секунда), 1..255
+CREDIT_AT		equ	Tilemap.TM_ADDR + Tilemap.TM_MAP40 + ((ROW_CREDIT + Tilemap.TM_BORDER) * 40 + Tilemap.TM_BORDER) * 2
 
 ; First time loads like a tape, FIRE skips to the whole picture; then waits for FIRE.
 ; IN, OUT: interrupts off. Kills all but IX, IY
@@ -103,10 +105,11 @@ title:
 	out	(#FE),a			; border off
 	nextreg	SLOT_7,BBK_MUS_PAGE
 	call	mus_start
+	call	Tilemap.on
 	ei
 .again:
 	call	music_tick		; a new frame: all of this fits into what is left of it
-	nextreg	LAYER_ORDER,LAYERS_GAME & %11111110	; sprites of the help off
+	nextreg	LAYER_ORDER,LAYERS_GAME & %11111110	; sprites of the help off; Difficulty.arrows turns them on
 	ld	hl,BBK_TITLE
 	ld	de,BBK_SCR
 	ld	bc,6912
@@ -114,7 +117,7 @@ title:
 	ld	hl,txt_press
 	ld	bc,ROW_PRESS * 256 + INK_WHITE + BRIGHT + FLASH_BIT
 	call	print
-	call	credit_show		; the picture has wiped it
+	call	Difficulty.show
 	ld	hl,BBK_TITLE_TIME
 	call	wait_time
 	jr	nz,.play
@@ -123,6 +126,9 @@ title:
 .play:
 	di
 	call	Sound.stop		; DMA off: the music page leaves SLOT_7
+	call	Difficulty.hide
+	call	Tilemap.off
+	call	Save.write		; the difficulty
 	nextreg	SLOT_7,BBK_PIC_PAGE + 1	; fx.asm, till the end of the game
 	ret
 
@@ -189,8 +195,8 @@ tape_pulse:
 	jr	nz,.wait
 	ret
 
-; Once a frame: the line at the bottom, the next text in turn, colours run
-; along it. ~20000 T, always the same. Kills A, BC, DE, HL
+; Once a frame: the line at the bottom on the tilemap, the next text in turn,
+; colours run along it (palette offsets 0..7, Difficulty.colours). Kills A, BC, DE, HL
 credit_show:
 	ld	hl,credit_left
 	dec	(hl)
@@ -203,32 +209,34 @@ credit_show:
 	jr	c,.same
 	ld	(hl),0
 .same:
+	ld	hl,credit_wave
+	inc	(hl)
+	ld	c,(hl)
+	srl	c			; a column in 2 frames
 	ld	a,(credit_no)
 	ld	e,a
 	ld	d,33
 	mul	d,e
 	ld	hl,BBK_CREDITS
 	add	hl,de
-	ld	bc,ROW_CREDIT * 256 + INK_WHITE + BRIGHT
-	ld	e,0
-	call	print_at
-	ld	hl,credit_wave
-	inc	(hl)
-	ld	c,(hl)
-	srl	c			; a column in 2 frames
-	ld	hl,BBK_ATTR + ROW_CREDIT * 32
+	ld	de,CREDIT_AT
 	ld	b,32
-.color:
+	nextreg	SLOT_2,Tilemap.TM_PAGE
+.char:
+	ld	a,(hl)
+	inc	hl
+	sub	32
+	ld	(de),a			; tile
+	inc	de
 	ld	a,c
 	srl	a			; 2 columns of a colour
 	and	7
-	ld	de,credit_inks
-	add	de,a
-	ld	a,(de)
-	ld	(hl),a
-	inc	hl
+	swapnib
+	ld	(de),a			; palette offset
+	inc	de
 	inc	c
-	djnz	.color
+	djnz	.char
+	nextreg	SLOT_2,ULA_PAGE
 	ret
 
 ; Black ULA screen with white ink, no scroll, whole, no sprites; picture and
@@ -332,9 +340,6 @@ txt_killed:	db	"A BUG GOT YOU",0
 txt_starved:	db	"BATTERY IS DEAD",0
 		db	"POWER OFF",0
 
-; the colours that run, 8
-credit_inks:	db	INK_WHITE + BRIGHT, INK_YELLOW + BRIGHT, INK_GREEN + BRIGHT, INK_CYAN + BRIGHT
-		db	INK_WHITE + BRIGHT, INK_CYAN + BRIGHT, INK_MAGENTA + BRIGHT, INK_YELLOW + BRIGHT
 credit_left:	db	BBK_CREDIT_TIME	; } frames to the next text
 credit_no:	db	0		; } in this order
 credit_wave:	db	0

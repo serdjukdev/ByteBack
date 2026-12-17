@@ -14,6 +14,7 @@ You are a bit. Find the lost byte deep in the circuit board maze and bring it ba
 |---|---|
 | W / A / S / D | up / left / down / right |
 | Space | FIRE: start the game, hold to see the map |
+| A / D on the title | choose the difficulty |
 | Joystick | port 1 (MD mode), button B is FIRE |
 
 ## Things in the maze
@@ -29,11 +30,22 @@ You are a bit. Find the lost byte deep in the circuit board maze and bring it ba
 | Chip | A wall. |
 | Board | The floor. |
 
+## Difficulty
+
+| Level | Maze |
+|---|---|
+| EASY | many loops, the byte is at least 100 moves away |
+| NORMAL | some loops, at least 140 moves |
+| HARD | few loops, at least 200 moves |
+
+The title shows the wins, losses and the win rate of the chosen difficulty.
+The difficulty and the score are saved to `byteback.sav` next to the game.
+
 ## Rules
 
 1. The maze is 64x64 cells, has no edges (it wraps around) and is new every game.
 2. You start in a 3x3 room with the green port in the middle.
-3. The byte lies in another 3x3 room, at least 200 moves away.
+3. The byte lies in another 3x3 room, far away: how far depends on the difficulty.
 4. Soldering irons, batteries and lamps are built into the walls.
 5. To take a thing, push toward it: you stay in your cell.
 6. You carry one thing at a time; it is shown in the frame at the top.

@@ -10,7 +10,7 @@
 | BBK_GFX_PAGE | #12 | base/defines.asm | title page, slot 3: BBK_TITLE #6000 (.scr, 6912), BBK_FONT #7B00 (chars 32..127), BBK_HELP #7E00 (help_text.asm, to #7FFF) |
 | BBK_PIC_PAGE / BBK_PICS | #13, #14 / #6000 | base/defines.asm, byteback/sprites.asm | sprites.bin, slot 3, only while sprites_init sends them; end of the second page - fx.asm |
 | BBK_MUS_PAGE | #15 | base/defines.asm | title music and its buffers, slot 7 |
-| free pages | #16..#5F | base/defines.asm | Next 1MB (768K for programs) |
+| free pages | #17..#5F | base/defines.asm | Next 1MB (768K for programs) |
 | LAYERS_GAME | %00101011 | base/defines.asm | nextreg #15: S U L, sprites over the border, later sprite on top |
 | nextreg #69 | %01000000 | base/layers.asm | layer 2 off, ULA shows the shadow screen |
 | SND_RATE / SND_PRESCALER / SND_FRAME | 16000 / 55 / 317 | base/sound.asm | sounds in the game: bytes a second, DMA divider, bytes a frame |
@@ -23,15 +23,35 @@
 | FX_OFFSET | #3800 | byteback/byteback.asm | fx.asm in BBK_PIC_PAGE, 2K, #F800 in slot 7; at most 56 patterns before it |
 | FX_NOISE / FX_REST | 0 / 255 | byteback/fx.asm, make_sounds.py | fx_width: noise / silence; 1..128 = pulse width |
 | fx_random ^ #2D | 16 bit | byteback/fx.asm | noise register, shift left, x^16+x^5+x^3+x^2+1; never 0 |
-| ROW_CREDIT / BBK_CREDIT_TIME / CREDITS | 23 / 125 / 4 | byteback/title.asm, help_text.asm | row of the authors line / frames of one text / texts, 33 bytes each |
+| ROW_CREDIT / BBK_CREDIT_TIME / CREDITS | 23 / 125 / 4 | byteback/title.asm, help_text.asm | ULA row of the authors line (tilemap) / frames of one text / texts, 33 bytes each |
 | BBK_TITLE_TIME, BBK_HELP_TIME | 500, 500 | byteback/help.asm | frames: the title waits, then the help is shown |
 | BBK_PILOT / BBK_TAPE_BITS | 75 / 1 | byteback/title.asm | pilot: * 32 pulses, 75 = 1.5 s / border stripes a screen byte, 1 = 5 s for the screen |
 | TAPE_PILOT / TAPE_0 / TAPE_1 | 667 / 263 / 526 | byteback/title.asm | ROM loader pulses 2168 / 855 / 1710 T * 8 (28 MHz) / 26 T of the loop |
 | TAPE_FLIP | %00010111 | byteback/title.asm | port #FE: red-cyan or blue-yellow, speaker bit 4 |
-| BBK_LOOPS / BBK_LOOPS_STEP | 20 / 4 | byteback/maze.asm | walls opened for loops; fewer on every retry. Simulated: 20 = 1.1 tries on average, 40 = 2.9, 60 = 19 |
-| BBK_MIN_NODES | 100 | byteback/maze.asm | node steps from the start room to the treasure room, 1 node = 2 moves |
+| BBK_LOOPS_STEP | 4 | byteback/maze.asm | fewer walls opened on every retry. Simulated with 100 nodes: 20 walls = 1.1 tries on average, 40 = 2.9, 60 = 19 |
+| DIFF_EASY/NORMAL/HARD_LOOPS | 60 / 40 / 20 | byteback/difficulty.asm | walls opened for loops |
+| DIFF_EASY/NORMAL/HARD_NODES | 50 / 70 / 100 | byteback/difficulty.asm | node steps from the start room to the treasure room at least, 1 node = 2 moves; min_steps = + 1 |
+| DIFF_START / DIFFS | 1 / 3 | byteback/difficulty.asm | difficulty without a save file (normal) / how many |
+| ROW_DIFF / ROW_STATS | 10 / 12 | byteback/difficulty.asm | ULA rows of the difficulty word (40 columns) and the first score line (80 columns) |
+| STATS_COL / STATS_ROWS | 0 / 4 | byteback/difficulty.asm | score column of 80 (0 = tilemap edge in the border, 8 = picture edge) / lines: name, won, lost, rate |
+| ARROW_GAP / ARROW_SWING | 4 / 6 | byteback/difficulty.asm | px between the word and an arrow / px the arrows swing, swing table 64 frames, 255 * (1 - cos) / 2 |
+| SPR_ARROW | HELP_PICS = 6, 7 | byteback/difficulty.asm | sprites of the arrows, after the help pictures; left one X mirrored |
+| ATTR_DIFF / ATTR_STATS | 8 * 16 / 9 * 16 | byteback/difficulty.asm | tilemap attribute: palette offset = number in colours |
+| colours | 10 colours RRRGGGBB | byteback/difficulty.asm | tilemap letters: 0..7 credit line, 8 word, 9 score; #E3 is transparent |
+| percent: 655 | | byteback/difficulty.asm | won and lost halved till the sum < 655: won * 100 fits 16 bit |
+| byteback.sav | 13 bytes | base/save.asm | difficulty, then won, lost words for each of 3 |
+| TILES_PAGE | #16 | base/defines.asm | tiles.bin, copied to bank 5 by Tilemap.init |
+| TM_PAGE / TM_ADDR | #0A / #4000 | base/tilemap.asm | bank 5, written through SLOT_2 |
+| TM_MAP40 / TM_TILES / TM_BASE80 | #0000 / #0A00 / after the tiles | base/tilemap.asm | offsets in bank 5: map 32 x 40 x 2, 96 tiles x 32, base of the 80 rows so their data (STATS_ROWS x 160) lies after the tiles |
+| TM_BORDER | 4 | base/tilemap.asm | tilemap rows / columns of 8 px in the border: ULA row + 4 |
+| TM_ON_40 / TM_ON_80 | %10000001 / %11000001 | base/tilemap.asm | nextreg #6B: on, 40 / 80 columns, attributes, over the ULA |
+| TM_COPPER_X | 39 | base/tilemap.asm | copper waits for x * 8 px on the line before: right border passed |
+| tile colours | 0 / 1 / 2 | base/tilemap.asm, convert.py | transparent (#4C = 0) / outline black / letter |
+| copper #62 | %11000000 | base/tilemap.asm | from the start of the list at every frame; 0 = stopped (Layers.off, Tilemap.off) |
+| CREDIT_AT | | byteback/title.asm | credit line in the tilemap: row ROW_CREDIT + 4, column 4 |
+| Esxdos ERR_IY / MODE_CREATE | #5C3A / #0E | base/esxdos.asm | IY for the ROM / write, create, truncate |
 | MZ_WALL / FLOOR / START / TREASURE / SWORD / FOOD / PRISONER / PATH_PIC | 0 .. 7 | byteback/maze.asm | cells of BBK_MAP, order of cell_gfx; from MZ_ITEMS (3) not walked, taken by a push |
-| BBK_SWORDS / BBK_FOODS / BBK_PRISONERS | BBK_MOBS = 48 / 24 / 12 | byteback/maze.asm | items in the maze: a sword for every monster |
+| swords / BBK_FOODS / BBK_PRISONERS | mob_count / 24 / 12 | byteback/maze.asm | items in the maze: a sword for every monster |
 | BBK_ENERGY_MAX / _MOVES / BBK_FOOD_ENERGY | 224 / 336 / 72 | byteback/hero.asm | full energy = bar px; moves a full bar lasts (> 224); food = 72 px = 108 moves |
 | ENERGY_STEP | 224 * 256 / 336 = 170 | byteback/hero.asm | energy a move in 1/256, taken from energy_frac |
 | MZ_PATH_A / MZ_PATH_B / MZ_TYPE | #20 / #40 / #0F | byteback/maze.asm | bits of a floor cell: the new and the old way of the prisoners, in turn / mask of the cell type without marks |
@@ -50,7 +70,9 @@
 | MZ_ON_FLOOR | #10 | byteback/maze.asm | bit 4 of an item cell: floor under it (treasure room), else a wall |
 | CELL_PATH | 3 | byteback/gfx.asm | picture of the way in cell_gfx, after wall, floor, start |
 | MZ_MOB | #80 | byteback/maze.asm | bit 7 of a BBK_MAP cell: a monster stands there or comes; mask it off before comparing |
-| BBK_MOBS / BBK_MOB_SPEED | 48 / 2 | byteback/mobs.asm | monsters (sprite = number, <= 64) / px per frame |
+| BBK_MOBS / BBK_MOB_SPEED | 48 / 2 | byteback/mobs.asm | places for monsters, >= every DIFF_*_MOBS (sprite = number, <= 64) / px per frame |
+| DIFF_EASY/NORMAL/HARD_MOBS | 32 / 40 / 48 | byteback/difficulty.asm | monsters of a game, into mob_count by build; the rest of the places off |
+| DIFF_NAME / DIFF_SIZE | 3 / 5 | byteback/difficulty.asm | table: loops, nodes + 1, mobs, name word |
 | BBK_MOB_APART | 6 | byteback/mobs.asm | cells between monsters at the start on one axis at least; 256 tries, then anywhere |
 | BBK_MOB_WAIT / _BORED / _SPAN | 250 / 500 / 6 | byteback/mobs.asm | frames near the hero without getting farther than SPAN cells, then frames it does not see him; counted in steps of MOB_STEP = 12 frames |
 | BBK_MOB_FREE / _SEE / _LAZY | 10 / 7 / 64 | byteback/mobs.asm | node steps from the start room at least / cells on each axis they hunt from / of 256: random move near the hero |

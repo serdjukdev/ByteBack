@@ -15,7 +15,7 @@ help_init:
 	call	screen_off
 	call	field_clip		; for the sprites; text_screen opens the ULA again
 	call	sprites_init
-	ld	a,SPR_HERO		; energy, frame and the rest: not here, the game sets them again
+	xor	a			; all: monsters of the last game too; the game sets them again
 .hide:
 	nextreg	#34,a
 	nextreg	#38,SPR_OFF
@@ -42,6 +42,7 @@ help_init:
 ; Till FIRE or the time is over. The screen is made in 3 frames, the music
 ; goes on. OUT: NZ - FIRE, Z - time. Kills all but IY
 help:
+	call	Difficulty.hide
 	call	music_tick
 	call	text_screen		; 1: black
 	call	music_tick
@@ -74,6 +75,11 @@ wait_time:
 	call	credit_show
 	call	fire_pressed
 	jr	nz,.release
+	call	Difficulty.keys		; title: another difficulty - the time anew
+	jr	z,.count
+	ld	hl,BBK_TITLE_TIME
+	ld	(wait_left),hl
+.count:
 	ld	hl,(wait_left)
 	dec	hl
 	ld	(wait_left),hl
@@ -91,18 +97,25 @@ wait_time:
 	or	1			; NZ
 	ret
 
-; Next frame: music, pictures of the help. After it about 40% of the frame
-; is free. Kills all but IY
+; Next frame: music, pictures of the help, arrows of the title. After it
+; about 40% of the frame is free. Kills all but IY
 music_tick:
 	halt
 	call	mus_frame
 	call	help_anim
+	call	Difficulty.arrows
 	jp	mus_mix
 
-; Next frames of the pictures; on the title the sprites are off, nothing is
-; seen. Kills A, B, DE, HL, IX
+; Next frames of the pictures; on the title they are hidden.
+; Kills A, BC, DE, HL, IX
 help_anim:
 	call	anims_frame
+	ld	c,SPR_ON
+	ld	a,(Difficulty.shown)
+	or	a
+	jr	z,.seen
+	ld	c,SPR_OFF
+.seen:
 	ld	hl,help_pics
 	ld	b,0
 .pic:
@@ -113,7 +126,7 @@ help_anim:
 	ld	a,b
 	nextreg	#34,a
 	ld	a,(de)
-	or	SPR_ON
+	or	c
 	nextreg	#38,a
 	inc	b
 	ld	a,b

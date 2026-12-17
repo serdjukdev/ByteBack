@@ -51,6 +51,9 @@ run:
 .over:
 	call	over_show
 	di
+	call	Sound.stop		; the file is written with the ROM in slots 0-1
+	ld	a,(result)
+	call	Difficulty.count
 	ld	a,(result)
 	ret
 

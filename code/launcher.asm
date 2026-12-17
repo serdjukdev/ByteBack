@@ -22,6 +22,10 @@ START_PROG:	equ	#8100
 		call	Sound.init		; DACs on
 		call	Input.init
 		nextreg	SLOT_6,BBK_PAGE
+		ld	hl,Difficulty.colours
+		ld	b,Difficulty.COLOURS
+		call	Tilemap.init
+		call	Save.load		; interrupts are still off
 .game:
 		di
 		call	Sound.stop
@@ -32,11 +36,20 @@ START_PROG:	equ	#8100
 		include	"base/layers.asm"
 		include	"base/input.asm"
 		include	"base/sound.asm"
+		include	"base/esxdos.asm"
+		include	"base/tilemap.asm"
+		include	"base/save.asm"
+		include	"byteback/difficulty.asm"	; game code too: the game page is full
 		display	"end code: ",/A,$
 		ASSERT	$ <= #C000
 
 		include	"base/rom0.asm"		; vectors, sound buffers: slots 0-1
 		include	"byteback/byteback.asm"	; the game, own pages
+
+		mmu	3,TILES_PAGE
+		org	#6000
+		incbin	"../data/byteback/tiles.bin"	; Tilemap.init copies it to bank 5
+		ASSERT	$ - #6000 == Tilemap.TM_CHARS * 32
 
 		SAVENEX	OPEN "C:/ZX/other/cspect-next-2gb/2gb/next-sd/ByteBack/ByteBack.nex",START_PROG
 		SAVENEX	CORE 2,0,0		; Next core 2.0.0 minimum required
