@@ -26,10 +26,13 @@ MEDAL_SIZE		equ	32
 OVER_HALF		equ	20		; half of the step between the new ones
 ROUND			equ	MEDALS * MEDAL_FRAMES * MEDAL_SPEED	; all shine once
 SLOT_BYTES		equ	4
+SLOT_DARK		equ	0		; state of a slot
+SLOT_WON		equ	1
+SLOT_EMPTY		equ	2
 SPR_EMPTY		equ	#E3		; transparent, as in convert.py
 	ASSERT	MEDAL_SPEED == 2 || MEDAL_SPEED == 4 || MEDAL_SPEED == 8 || MEDAL_SPEED == 16
 	ASSERT	MEDALS_X % 2 == 0 && MEDALS_X <= 320 - MEDAL_SIZE
-	ASSERT	MEDALS_Y + (MEDALS - 1) * MEDALS_STEP + MEDAL_SIZE < 256
+	ASSERT	MEDALS_Y + MEDALS * MEDALS_STEP < 256
 	ASSERT	MEDALS_L2_PAGE % 2 == 0
 
 ; Once at the start: layer 2 clear, its colour = its number. Interrupts off.
@@ -87,6 +90,12 @@ award:
 	jr	nc,.save
 	set	3,b
 .save:
+	ld	hl,offered
+	ld	a,c
+	add	hl,a
+	ld	a,(hl)
+	and	b
+	ld	b,a
 	ld	hl,Save.medal
 	ld	a,c
 	add	hl,a
@@ -98,35 +107,50 @@ award:
 	ld	(hl),a
 	ret
 
-; Title: the column of this difficulty, the ones not won yet are dark.
-; Kills A, BC, DE, HL
+; Title: the column of this difficulty, the ones not won yet are dark, the
+; place of one that is not offered is empty. Kills A, BC, DE, HL
 title_show:
 	ld	a,(Save.difficulty)
+	ld	c,a
+	ld	hl,offered
+	add	hl,a
+	ld	b,(hl)			; B - offered
+	ld	a,c
 	ld	hl,Save.medal
 	add	hl,a
-	ld	c,(hl)
+	ld	c,(hl)			; C - won
+	ld	de,order
 	ld	hl,slots
-	ld	de,MEDALS_Y		; D - picture, E - y
-	ld	b,MEDALS
+	ld	a,MEDALS_Y
 .next:
 	ld	(hl),MEDALS_X / 2
 	inc	hl
-	ld	(hl),e
-	inc	hl
-	ld	(hl),d
-	inc	hl
-	ld	a,c
-	and	1
 	ld	(hl),a
 	inc	hl
-	srl	c
-	ld	a,e
-	add	a,MEDALS_STEP
+	push	af
+	ld	a,(de)
+	ld	(hl),a			; picture
+	inc	hl
+	inc	de
+	ld	a,(de)			; its bit
+	inc	de
+	push	de
 	ld	e,a
-	ld	a,d
-	add	a,MEDAL_PICS
-	ld	d,a
-	djnz	.next
+	and	b
+	ld	a,SLOT_EMPTY
+	jr	z,.put
+	ld	a,e
+	and	c
+	jr	z,.put			; A = SLOT_DARK
+	ld	a,SLOT_WON
+.put:
+	ld	(hl),a
+	inc	hl
+	pop	de
+	pop	af
+	add	a,MEDALS_STEP
+	cp	MEDALS_Y + MEDALS * MEDALS_STEP
+	jr	nz,.next
 	ld	hl,((MEDALS_X + MEDAL_SIZE - 1) / 2) * 256 + MEDALS_X / 2
 	ld	(clip),hl
 	ld	a,MEDALS
@@ -190,7 +214,7 @@ over_show:
 	inc	hl
 	ld	(hl),e
 	inc	hl
-	ld	(hl),1
+	ld	(hl),SLOT_WON
 	inc	hl
 	ld	a,d
 	add	a,OVER_HALF
@@ -209,11 +233,11 @@ over_show:
 ; Kills A, BC, DE, HL
 over_wipe:
 	ld	hl,160 - MEDALS * OVER_HALF
-	ld	b,MEDALS * OVER_HALF * 2
-.column:
+	ld	bc,MEDALS * OVER_HALF * 2 * 256 + OVER_Y
+; HL - x, C - y, B - columns: MEDAL_SIZE lines of them are empty
+wipe:
 	push	bc
 	push	hl
-	ld	c,OVER_Y
 	call	column
 	ld	b,MEDAL_SIZE
 .dot:
@@ -223,7 +247,7 @@ over_wipe:
 	pop	hl
 	pop	bc
 	inc	hl
-	djnz	.column
+	djnz	wipe
 	nextreg	SLOT_2,ULA_PAGE
 	ret
 
@@ -250,12 +274,25 @@ frame:
 	or	a
 	push	af			; Z - the last one
 	call	slot
-	or	a
+	cp	SLOT_EMPTY
+	jr	z,.empty
+	or	a			; SLOT_DARK
 	ld	a,0
 	jr	nz,.first
 	ld	a,MEDAL_DARK
 .first:
 	call	draw
+	jr	.drawn
+.empty:
+	ld	e,(hl)
+	inc	hl
+	ld	c,(hl)
+	ld	d,0
+	ex	de,hl
+	add	hl,hl
+	ld	b,MEDAL_SIZE
+	call	wipe			; instead of the one of the last difficulty
+.drawn:
 	pop	af
 	ret	nz			; not the last one
 	jr	on
@@ -279,8 +316,8 @@ frame:
 	push	de
 	call	slot
 	pop	de
-	or	a
-	ret	z			; a dark one
+	dec	a			; SLOT_WON
+	ret	nz
 	ld	a,d
 	inc	a			; 1, 2, 3, 0: 0 - no shine
 	and	MEDAL_FRAMES - 1
@@ -306,7 +343,7 @@ on:
 	out	(c),a			; }
 	ret
 
-; A - slot. OUT: HL - it, A - 1 won, 0 dark. Kills DE
+; A - slot. OUT: HL - it, A - SLOT_DARK, SLOT_WON, SLOT_EMPTY. Kills DE
 slot:
 	add	a,a
 	add	a,a
@@ -383,6 +420,16 @@ column:
 txt_new:	db	"NEW MEDAL",0
 txt_news:	db	"NEW MEDALS",0
 
+; Какие медали есть на сложности, биты Save.medal. На HARD нет «без батареек»:
+; одной зарядки на дорогу туда и обратно не хватает
+offered:	db	%1111, %1111, %1011
+; Column from the top: first picture, bit; no batteries - the last one
+order:		db	0, 1
+		db	MEDAL_PICS, 2
+		db	3 * MEDAL_PICS, 8
+		db	2 * MEDAL_PICS, 4
+	ASSERT	$ - order == MEDALS * 2
+
 ; Each difficulty: frames
 limits:
 	dw	MEDAL_EASY_TIME * Score.TIME_FRAMES
@@ -394,6 +441,6 @@ count:		db	0		; slots in use, 0 - nothing is shown
 todo:		db	0		; slots not drawn yet; layer 2 is turned on after the last
 phase:		db	0
 clip:		dw	0		; first and last column seen, x / 2
-slots:		ds	MEDALS * SLOT_BYTES	; x / 2, y, first picture, 1 won / 0 dark
+slots:		ds	MEDALS * SLOT_BYTES	; x / 2, y, first picture, SLOT_*
 
 	endmodule

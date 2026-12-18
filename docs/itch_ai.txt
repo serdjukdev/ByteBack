@@ -1,0 +1,7 @@
+The game was made with Claude (Anthropic), an AI assistant, working under my direction.
+
+Claude wrote the code in Z80N assembly, drew the pixel art, the font and the cover, made the music and sound effects with scripts, and wrote the texts and the player's guide.
+
+I chose the idea and the rules, decided what goes into the game and how it should look and play, set the balance, tested every build, found the bugs and asked for changes until it was right.
+
+The game does not use AI while it runs.

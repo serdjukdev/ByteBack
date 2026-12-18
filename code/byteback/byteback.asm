@@ -161,7 +161,7 @@ result:		db	0		; BBK_PLAYING, 0 lost, 1 won
 gfx_start:
 	incbin	"../../data/byteback/title.scr"
 	ASSERT	$ - gfx_start == BBK_FONT - BBK_TITLE
-	incbin	"../../data/font/f_part_1.SpecCHR"
+	incbin	"../../data/byteback/font.bin"
 	ASSERT	$ - gfx_start == BBK_HELP - BBK_TITLE
 	include	"help_text.asm"
 	ASSERT	$ - gfx_start <= #2000	; one page BBK_GFX_PAGE

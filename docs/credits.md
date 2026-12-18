@@ -7,3 +7,4 @@
   Sources: <https://en.wikipedia.org/wiki/Don_Priestley>,
   <https://www.timeextension.com/news/2025/02/fans-pay-tribute-to-trap-door-and-popeye-developer-don-priestley-following-news-of-his-passing>
 - Title music: Carry the Byte.
+- Assembler: sjasmplus, (c) aprisobal, BSD license, `sjasmplus/LICENSE.md`.

@@ -5,6 +5,8 @@ Inspired by **Maziacs** (1983, DK'Tronics) by **Don Priestley**.
 
 ![Title picture](docs/img/title.png)
 
+Download the game: [serdjuk.itch.io/byte-back](https://serdjuk.itch.io/byte-back).
+
 The player's guide with pictures: [docs/booklet.pdf](docs/booklet.pdf).
 
 ## Story
@@ -67,7 +69,7 @@ The difficulty, the score and the medals are saved to `byteback.sav` next to the
 
 ## Medals
 
-Every difficulty has its own four medals:
+Every difficulty has its own medals, four on EASY and NORMAL, three on HARD:
 
 ![Medals](docs/img/medals.png)
 
@@ -75,7 +77,7 @@ Every difficulty has its own four medals:
 |---|---|
 | No iron | without beating a bug with a soldering iron |
 | No lamps | without using a lamp |
-| No batteries | without taking a battery |
+| No batteries | without taking a battery (EASY and NORMAL only) |
 | Quick | faster than 1:00 on EASY, 1:30 on NORMAL, 3:00 on HARD |
 
 1. One win can bring several medals; a loss never takes one away.
@@ -120,8 +122,9 @@ Every difficulty has its own four medals:
 2. Open the folder in VS Code and press Ctrl+Shift+B: it assembles `code/launcher.asm` and starts an emulator.
 3. The output path of `ByteBack.nex` is set by `SAVENEX OPEN` at the end of `code/launcher.asm`; change it for your machine.
 4. The emulator path is in `.vscode/tasks.json`; change it for your machine.
-5. The game is a single `.nex` file for a Next with 1 MB, it reads nothing from the SD card.
-6. Graphics, music and sounds are made by Python scripts (Python 3 and Pillow) in `assets/byteback/`.
+5. The game is a single `.nex` file for a Next with 1 MB. It keeps only `byteback.sav` on the SD card, next to itself.
+6. Tested in an emulator only, not yet on a real Next.
+7. Graphics, music and sounds are made by Python scripts (Python 3 and Pillow) in `assets/byteback/`.
 
 ## Documentation
 
@@ -130,9 +133,14 @@ Every difficulty has its own four medals:
 3. `docs/magic_values.md`: numbers used in the code.
 4. `docs/credits.md`: credits.
 
+## License
+
+Free for noncommercial use: play, change and share it, but do not sell it. See `LICENSE.md` (PolyForm Noncommercial 1.0.0).
+
 ## Credits
 
 1. Inspired by Maziacs, Don Priestley, DK'Tronics, 1983.
 2. In memory of Don Priestley (1940 - 2024), the author of Maziacs, Popeye and Trap Door.
 3. Created by Mr.Claude, carefully guided by Serdjuk.
 4. Title music: Carry the Byte.
+5. Assembler: sjasmplus, see `sjasmplus/LICENSE.md`.

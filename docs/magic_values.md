@@ -45,6 +45,7 @@
 | OVER_Y / ROW_NEW / OVER_HALF | 48 / 7 / 20 | byteback/medals.asm | new medals on the end screen: y, row of NEW MEDAL, half of the step |
 | MEDAL_EASY/NORMAL/HARD_TIME | 60 / 90 / 180 | byteback/medals.asm | seconds, a win must be quicker |
 | Save.medal bits | 0..3 | byteback/medals.asm | no iron, no lamps, no batteries, quick |
+| Medals.offered | %1111 / %1111 / %1011 | byteback/medals.asm | medals of EASY / NORMAL / HARD, bits of Save.medal: no battery medal on HARD |
 | MEDALS_L2_PAGE | #1E..#27 | base/defines.asm | layer 2 320x256 for the medals, a page = 32 columns |
 | MEDALS_PAGE | #28..#2A | base/defines.asm | medals.bin: 20 pictures of 1024 bytes, by columns |
 | ROW_OVER_STATS | 15 | byteback/score.asm | game over screen: time, moves, bugs, NEW BEST rows |
@@ -72,7 +73,7 @@
 | tile colours | 0 / 1 / 2 | base/tilemap.asm, convert.py | transparent (#4C = 0) / outline black / letter |
 | copper #62 | %11000000 | base/tilemap.asm | from the start of the list at every frame; 0 = stopped (Layers.off, Tilemap.off) |
 | CREDIT_AT | | byteback/title.asm | credit line in the tilemap: row ROW_CREDIT + 4, column 4 |
-| Esxdos ERR_IY / MODE_CREATE | #5C3A / #0E | base/esxdos.asm | IY for the ROM / write, create, truncate |
+| Esxdos ERR_IY / MODE_WRITE | #5C3A / #0A | base/esxdos.asm | IY for the ROM / write over the old file, create if none |
 | MZ_WALL / FLOOR / START / TREASURE / SWORD / FOOD / PRISONER / CAP / CAP_EMPTY / PATH_PIC | 0 .. 9 | byteback/maze.asm | cells of BBK_MAP, order of cell_gfx; from MZ_ITEMS (3) not walked, taken by a push |
 | swords / foods / prisoners | mob_count / food_count / lamp_count | byteback/maze.asm | items in the maze, set by build from Difficulty.table: a sword for every monster |
 | DIFF_EASY/NORMAL/HARD_FOODS | 36 / 28 / 24 | byteback/difficulty.asm | batteries |

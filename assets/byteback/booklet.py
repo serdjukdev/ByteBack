@@ -641,7 +641,7 @@ def pages():
         for n, h, t in (
             ("iron", "No iron", "Do not beat a single bug with a soldering iron. You may carry one; bare hands and capacitors are fine."),
             ("lamp", "No lamps", "Do not push a single lamp. Find the way yourself."),
-            ("battery", "No batteries", "Do not take a single battery. Save your energy: the first charge is all you have."),
+            ("battery", "No batteries", "Do not take a single battery. Save your energy: the first charge is all you have. EASY and NORMAL only."),
             ("time", "Quick", "Be faster than the time of the difficulty. The clock runs while you look at the map, too.")))
     medal_rows = "".join(
         f"<tr><td><b>{h}</b></td>" + "".join(f'<td class="c">{c}</td>' for c in cs) + "</tr>"
@@ -659,7 +659,7 @@ def pages():
     <div class="card"><h3>BEST</h3><p>Your fastest win, in minutes and seconds. It shows <b>-:--</b> until you win once.</p></div>
     <div class="card"><h3>STREAK</h3><p>Your longest run of wins in a row. A loss starts the run from zero.</p></div>
   </div>
-  <h3>Four medals on every difficulty</h3>
+  <h3>Four medals on EASY and NORMAL, three on HARD</h3>
   <div class="grid2" style="gap:3mm">{medals}</div>
   <table style="margin-top:4mm">
     <thead><tr><th></th><th class="c">EASY</th><th class="c">NORMAL</th><th class="c">HARD</th></tr></thead>

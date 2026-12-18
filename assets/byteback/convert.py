@@ -9,7 +9,8 @@
   title.png      256x192, заставка; те же цвета и правило двух цветов          -> title.scr
   Кадры спрайта - в ряд в одном PNG: 32x16 = 2 кадра. Без кадров: frame 24x24, bar_*.
   Номера картинок и число кадров - в code/byteback/_pics.asm, его пишет этот скрипт.
-  data/font/f_part_1.SpecCHR - шрифт тайлмапа с обводкой, 4 бита на точку     -> tiles.bin
+  font.png       128x48, шрифт: 16x6 знаков 8x8 с пробела, белым по чёрному   -> font.bin
+                 он же с обводкой для тайлмапа, 4 бита на точку            -> tiles.bin
 Все картинки сразу для просмотра: check.png.
 """
 import os
@@ -39,7 +40,6 @@ SINGLE = [("sprites/frame", 24, "FRAME"), ("sprites/bar_full", 16, "BAR_FULL"), 
           ("sprites/pointer_45", 16, "PTR_45"), ("sprites/pointer_67", 16, "PTR_67"), ("sprites/pointer_90", 16, "PTR_90")]
 PATTERNS_MAX = 56       # дальше в страницах спрайтов лежат звуки (FX_OFFSET в byteback.asm)
 TRANSPARENT = 0xE3      # SPR_TRANSPARENT
-FONT = os.path.join(HERE, "..", "..", "data", "font", "f_part_1.SpecCHR")
 FONT_CHARS = 96         # 32..127, Tilemap.TM_CHARS
 TILE_EMPTY, TILE_EDGE, TILE_INK = 0, 1, 2   # цвета тайла: прозрачно, обводка, буква
 
@@ -124,15 +124,22 @@ def title():
     return bytes(lines) + attrs
 
 
-def font_tiles():
+def font():
+    """Шрифт 1 бит на точку: 96 знаков по 8 байт."""
+    path = os.path.join(HERE, "font.png")
+    if not os.path.exists(path):
+        errors.append("font.png: нет файла")
+        return bytes(FONT_CHARS * 8)
+    img = Image.open(path).convert("L")
+    if img.size != (128, 48):
+        errors.append(f"font.png: размер {img.width}x{img.height}, а нужен 128x48")
+        return bytes(FONT_CHARS * 8)
+    return bytes(sum((img.getpixel((ch % 16 * 8 + x, ch // 16 * 8 + y)) > 127) << (7 - x) for x in range(8))
+                 for ch in range(FONT_CHARS) for y in range(8))
+
+
+def font_tiles(data):
     """Шрифт для тайлмапа: знак 8x8, 4 бита на точку, слева старшие. Вокруг буквы - обводка."""
-    if not os.path.exists(FONT):
-        errors.append("data/font/f_part_1.SpecCHR: нет файла")
-        return b""
-    data = open(FONT, "rb").read()
-    if len(data) != FONT_CHARS * 8:
-        errors.append(f"f_part_1.SpecCHR: {len(data)} байт, а нужно {FONT_CHARS * 8}")
-        return b""
     out = bytearray()
     for ch in range(FONT_CHARS):
         rows = data[ch * 8:ch * 8 + 8]
@@ -209,7 +216,8 @@ def main():
     cells = [cell(f"cells/{n}", 24) for n in CELLS]
     view = [cell(f"view/{n}", 8) for n in VIEW]
     screen = title()
-    tiles = font_tiles()
+    letters = font()
+    tiles = font_tiles(letters)
     medal = medals()
     sprites, total, frames = [], 0, []
     equ = ["; Пишет assets/byteback/convert.py, руками не править.",
@@ -240,6 +248,7 @@ def main():
              "sprites.bin": b"".join(sprites),
              "medals.bin": medal,
              "title.scr": screen,
+             "font.bin": letters,
              "tiles.bin": tiles}
     for name, data in files.items():
         with open(os.path.join(OUT, name), "wb") as f:

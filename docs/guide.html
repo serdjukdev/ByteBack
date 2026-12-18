@@ -217,7 +217,7 @@ Space      FIRE: играть, обзор
 	<li>Картинка заставки — <code>assets/byteback/title.png</code>, как заменить — <a href="#byteback-title">здесь</a>.</li>
 	<li>Экран описания: заставка ждёт <code>BBK_TITLE_TIME</code> кадров и сменяется им, он виден <code>BBK_HELP_TIME</code> кадров. FIRE на описании — назад к заставке, FIRE на заставке — играть. Числа — в начале <code>code/byteback/help.asm</code>.</li>
 	<li>Тексты описания — <code>code/byteback/help_text.asm</code>: ряд, столбец, цвет, текст. Картинки — те же спрайты, что в игре, их порядок — <code>help_pics</code> в <code>help.asm</code>.</li>
-	<li>Тексты после игры — <code>txt_won</code>, <code>txt_killed</code>, <code>txt_starved</code> в конце <code>title.asm</code>: по две строки до 32 букв, только английский. Шрифт — <code>data/font/f_part_1.SpecCHR</code>.</li>
+	<li>Тексты после игры — <code>txt_won</code>, <code>txt_killed</code>, <code>txt_starved</code> в конце <code>title.asm</code>: по две строки до 32 букв, только английский. Шрифт — <code>assets/byteback/font.png</code>.</li>
 	<li>Лабиринт новый в каждой игре. После игры и FIRE — сразу заставка, без загрузки.</li>
 </ul>
 </details>
@@ -356,6 +356,7 @@ hero, bug                                       спрайты, кадры в р
 	<li>Цвета слова и счёта — <code>colours</code> в <code>difficulty.asm</code>, строки 8 и 9 списка.</li>
 	<li>Счёт у каждой сложности свой.</li>
 	<li>Медали — <code>code/byteback/medals.asm</code>, у каждой сложности свои четыре: без драк с паяльником, без лампочек, без батареек, на скорость.</li>
+	<li>Какие медали есть на какой сложности — <code>offered</code> там же, бит на медаль; на HARD нет «без батареек»: одной зарядки не хватает.</li>
 	<li>Время для медали — <code>MEDAL_EASY_TIME</code>, <code>MEDAL_NORMAL_TIME</code>, <code>MEDAL_HARD_TIME</code>, в секундах.</li>
 	<li>На заставке они столбиком справа, на слое 2; не полученные — тёмные. Место — <code>MEDALS_X</code>, <code>MEDALS_Y</code>, шаг — <code>MEDALS_STEP</code>.</li>
 	<li>Блестят по очереди сверху вниз, скорость — <code>MEDAL_SPEED</code>.</li>
@@ -384,7 +385,7 @@ hero, bug                                       спрайты, кадры в р
 	<li>Нет файла или он битый — счёт с нуля, сложность <code>DIFF_START</code>.</li>
 	<li>Пока пишется файл, звук остановлен: ПЗУ в слотах 0-1, а звук читает свои буферы оттуда.</li>
 	<li>Слово, счёт и нижняя строка — на тайлмапе поверх картинки, шрифтом с обводкой. Счёт — 80 знаков в ряду: копер включает этот режим только на <code>STATS_ROWS</code> рядов с <code>ROW_STATS</code>.</li>
-	<li>Шрифт тайлмапа делает <code>convert.bat</code> из <code>data/font/f_part_1.SpecCHR</code>: сам обводит буквы и пишет <code>data/byteback/tiles.bin</code>.</li>
+	<li>Шрифт тайлмапа делает <code>convert.bat</code> из <code>assets/byteback/font.png</code>: сам обводит буквы и пишет <code>data/byteback/tiles.bin</code>.</li>
 	<li>Цвет точки тайла: 0 — прозрачно, 1 — обводка (чёрная), 2 — буква.</li>
 </ul>
 </details>

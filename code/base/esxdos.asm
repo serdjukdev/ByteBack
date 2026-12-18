@@ -11,7 +11,7 @@ F_CLOSE:	equ	#9B
 F_READ:		equ	#9D
 F_WRITE:	equ	#9E
 MODE_READ:	equ	#01
-MODE_CREATE:	equ	#0E		; write + create, truncate if exists
+MODE_WRITE:	equ	#0A		; write over the old file from its start, create if none
 DRIVE:		equ	'*'		; current drive
 ERR_IY:		equ	#5C3A		; ERR_NR: the ROM looks there through IY
 
@@ -29,11 +29,11 @@ load_file:
 	call	data
 	jr	close_cf
 
-; HL - name, DE - from, BC - how many: the file made anew. OUT: CF = 1 error
+; HL - name, DE - from, BC - how many: over the old file, it is not deleted or cut. OUT: CF = 1 error
 save_file:
 	push	de
 	push	bc
-	ld	b,MODE_CREATE
+	ld	b,MODE_WRITE
 	call	open
 	pop	bc
 	pop	hl
