@@ -33,13 +33,25 @@
 | DIFF_EASY/NORMAL/HARD_NODES | 50 / 70 / 100 | byteback/difficulty.asm | node steps from the start room to the treasure room at least, 1 node = 2 moves; min_steps = + 1 |
 | DIFF_START / DIFFS | 1 / 3 | byteback/difficulty.asm | difficulty without a save file (normal) / how many |
 | ROW_DIFF / ROW_STATS | 10 / 12 | byteback/difficulty.asm | ULA rows of the difficulty word (40 columns) and the first score line (80 columns) |
-| STATS_COL / STATS_ROWS | 0 / 4 | byteback/difficulty.asm | score column of 80 (0 = tilemap edge in the border, 8 = picture edge) / lines: name, won, lost, rate |
+| STATS_COL / STATS_ROWS | 0 / 6 | byteback/difficulty.asm | score column of 80 (0 = tilemap edge in the border, 8 = picture edge) / lines: name, won, lost, rate, best, streak |
+| MEDAL_X / MEDAL_Y / MEDAL_SPEED | (STATS_COL + 7) * 4 / 32 + ROW_STATS * 8 - 4 / 8 | byteback/difficulty.asm | medal sprite next to the name / frames a picture, 2..16 |
+| SPR_MEDAL | SPR_ARROW + 2 = 8 | byteback/difficulty.asm | sprite of the medal on the title; sprite clip all the screen there |
+| ROW_OVER_STATS | 15 | byteback/score.asm | game over screen: time, moves, bugs, NEW BEST rows |
+| TIME_FRAMES | 50 | byteback/score.asm | frames a second: time M:SS; time is a word, stops at 65535 (21:50) |
+| POINTER_DIFF / NEAR_X / NEAR_Y | 0 / 4 / 3 | byteback/pointer.asm | difficulty with the pointer / cells: goal in the window, no pointer |
+| GLIDE_PX | 4 | byteback/pointer.asm | px a frame along the ring at most: 1012 / 4 = 253 frames a circle |
+| SPR_POINTER | 127 | byteback/pointer.asm | sprite of the pointer: on top of all, over the energy bar |
+| SPR_EDGE / EDGES | SPR_HERO + 3 = 67 / 24 | byteback/pointer.asm | black covers 32x32 around the window on EASY: columns x 4 and 284 from y 4, row y 220 |
+| RING_X / RING_Y | 160 / 128 | byteback/pointer.asm | centre of the ring = the hero's sprite centre |
+| RING_L / R / T / B | 16 / 304 / BBK_HUD_Y + 8 / 240 | byteback/pointer.asm | centre of the pointer on the ring, sprite px; RING_P = 1012 along it, top from the left clockwise |
+| sx, sy < 128 | | byteback/pointer.asm | goal - hero halved till both fit 7 bit: the crossing with the ring by mul and Score.div8 |
+| ways | 0 right, 4 up, 8 left, 12 down | byteback/pointer.asm | way 0..15 from the centre through the pointer, tan thresholds 0.2, 0.67, 1.5, 5; pictures pointer_0..90 and MIRROR_X %1000, MIRROR_Y %100 |
 | ARROW_GAP / ARROW_SWING | 4 / 6 | byteback/difficulty.asm | px between the word and an arrow / px the arrows swing, swing table 64 frames, 255 * (1 - cos) / 2 |
 | SPR_ARROW | HELP_PICS = 6, 7 | byteback/difficulty.asm | sprites of the arrows, after the help pictures; left one X mirrored |
 | ATTR_DIFF / ATTR_STATS | 8 * 16 / 9 * 16 | byteback/difficulty.asm | tilemap attribute: palette offset = number in colours |
 | colours | 10 colours RRRGGGBB | byteback/difficulty.asm | tilemap letters: 0..7 credit line, 8 word, 9 score; #E3 is transparent |
 | percent: 655 | | byteback/difficulty.asm | won and lost halved till the sum < 655: won * 100 fits 16 bit |
-| byteback.sav | 13 bytes | base/save.asm | difficulty, then won, lost words for each of 3 |
+| byteback.sav | 34 bytes, OLD_SIZE 13 | base/save.asm | difficulty; won, lost; best time (0 = none); streak; longest streak - words; medal bytes; each for 3 difficulties |
 | TILES_PAGE | #16 | base/defines.asm | tiles.bin, copied to bank 5 by Tilemap.init |
 | TM_PAGE / TM_ADDR | #0A / #4000 | base/tilemap.asm | bank 5, written through SLOT_2 |
 | TM_MAP40 / TM_TILES / TM_BASE80 | #0000 / #0A00 / after the tiles | base/tilemap.asm | offsets in bank 5: map 32 x 40 x 2, 96 tiles x 32, base of the 80 rows so their data (STATS_ROWS x 160) lies after the tiles |
@@ -51,7 +63,9 @@
 | CREDIT_AT | | byteback/title.asm | credit line in the tilemap: row ROW_CREDIT + 4, column 4 |
 | Esxdos ERR_IY / MODE_CREATE | #5C3A / #0E | base/esxdos.asm | IY for the ROM / write, create, truncate |
 | MZ_WALL / FLOOR / START / TREASURE / SWORD / FOOD / PRISONER / PATH_PIC | 0 .. 7 | byteback/maze.asm | cells of BBK_MAP, order of cell_gfx; from MZ_ITEMS (3) not walked, taken by a push |
-| swords / BBK_FOODS / BBK_PRISONERS | mob_count / 24 / 12 | byteback/maze.asm | items in the maze: a sword for every monster |
+| swords / foods / prisoners | mob_count / food_count / lamp_count | byteback/maze.asm | items in the maze, set by build from Difficulty.table: a sword for every monster |
+| DIFF_EASY/NORMAL/HARD_FOODS | 36 / 24 / 24 | byteback/difficulty.asm | batteries |
+| DIFF_EASY/NORMAL/HARD_LAMPS | 18 / 12 / 12 | byteback/difficulty.asm | lamps |
 | BBK_ENERGY_MAX / _MOVES / BBK_FOOD_ENERGY | 224 / 336 / 72 | byteback/hero.asm | full energy = bar px; moves a full bar lasts (> 224); food = 72 px = 108 moves |
 | ENERGY_STEP | 224 * 256 / 336 = 170 | byteback/hero.asm | energy a move in 1/256, taken from energy_frac |
 | MZ_PATH_A / MZ_PATH_B / MZ_TYPE | #20 / #40 / #0F | byteback/maze.asm | bits of a floor cell: the new and the old way of the prisoners, in turn / mask of the cell type without marks |
@@ -72,7 +86,7 @@
 | MZ_MOB | #80 | byteback/maze.asm | bit 7 of a BBK_MAP cell: a monster stands there or comes; mask it off before comparing |
 | BBK_MOBS / BBK_MOB_SPEED | 48 / 2 | byteback/mobs.asm | places for monsters, >= every DIFF_*_MOBS (sprite = number, <= 64) / px per frame |
 | DIFF_EASY/NORMAL/HARD_MOBS | 32 / 40 / 48 | byteback/difficulty.asm | monsters of a game, into mob_count by build; the rest of the places off |
-| DIFF_NAME / DIFF_SIZE | 3 / 5 | byteback/difficulty.asm | table: loops, nodes + 1, mobs, name word |
+| DIFF_NAME / DIFF_SIZE | 5 / 7 | byteback/difficulty.asm | table: loops, nodes + 1, mobs, foods, lamps, name word |
 | BBK_MOB_APART | 6 | byteback/mobs.asm | cells between monsters at the start on one axis at least; 256 tries, then anywhere |
 | BBK_MOB_WAIT / _BORED / _SPAN | 250 / 500 / 6 | byteback/mobs.asm | frames near the hero without getting farther than SPAN cells, then frames it does not see him; counted in steps of MOB_STEP = 12 frames |
 | BBK_MOB_FREE / _SEE / _LAZY | 10 / 7 / 64 | byteback/mobs.asm | node steps from the start room at least / cells on each axis they hunt from / of 256: random move near the hero |
@@ -102,3 +116,19 @@
 | BBK_MID_X / BBK_MID_Y | 112 / 80 | byteback/field.asm | hero's cell in the window, px; multiples of 8 |
 | STRIP_NONE / _COL / _ROW | 0 / 1 / 2 | byteback/field.asm | strip to draw right after the next halt |
 | CELL_SIZE | 81 | byteback/gfx.asm | cell picture: 9 chars * 8 bytes + 9 attributes |
+| MOB_HUNT_BIT | 1 | byteback/mobs.asm | bit of MOB_ON: the monster hunts the hero, sprite PAT_MOB_HUNT; bit 0 - alive |
+| FX_STATE / fx2_state | 16 | byteback/fx.asm | voice state fx_on .. fx_part_end; voice 2 kept in fx2_state, fx_swap exchanges them |
+| voice 2 mix | a + b - #80 | byteback/fx.asm | voice 2 (fx_buf) added to voice 1; FX_LEVEL 48: 32..224, no overflow |
+| LOW_ENERGY / LOW_BLINK | 67 / 16 | byteback/score.asm | energy below it (30% of 224): the bar blinks, frames shown / hidden (attr4 = 1: Y + 256, energy_show writes attr3 only); FX_TICK when shown |
+| LOG_PAGE / LOG_ADDR / LOG_SIZE | #17 / #6000 / #2000 | byteback/route.asm | log of the game in slot 3 for a moment: a byte an entry |
+| log entry | 0..3 DIR_*, 4 LOG_IRON, 5 LOG_HANDS, 6..21 LOG_TAKE.. | byteback/route.asm | a step, a fight won with the iron / bare-handed, took a thing: LOG_TAKE + kind * 4 + DIR_* from the hero; kind 0..3 iron, battery, lamp, byte (FX_TAKE..) |
+| ROUTE_L2_PAGE | #18 (bank #0C) | base/defines.asm | layer 2 of the map, pages #18-#1D, written through slot 2 |
+| CELL_PX / MAP_X | 3 / 4 | byteback/route.asm | map: px a cell, left edge; 64 * 3 = 192 lines |
+| TEXT_X / TEXT_Y / TEXT_STEP / FIRE_Y | 204 / 8 / 14 / 176 | byteback/route.asm | legend on the right, layer 2 px |
+| ROUTE_SHIFT / FAST | 7 / 255 | byteback/route.asm | entries a frame by itself: len / 2^7 + 1; after FIRE |
+| HOLD_SLOW / HOLD_FAST / HOLD_STEPS | 25 / 100 / 4 | byteback/route.asm | LEFT / RIGHT held: a step every 2nd frame, then every frame, then 4 a frame |
+| COUNTS | BBK_STEPS = #7000 | byteback/route.asm | times each cell was walked, 64 * 64, in the maze page: free after the game |
+| HEAD_SPR / HEAD_OFS | 0 / 29 | byteback/route.asm | sprite of the hero's dot (PAT_HERO_DOT, 8x8 at the top left of its pattern) / map px -> sprite px |
+| KEYS_Y | 160 | byteback/route.asm | line of "<WALK>" in the legend |
+| C_* | #49 #1C #F4 #1F #FC #E7 #93 #9C #FF #E0 #FF | byteback/route.asm | wall, start, byte, path, fight iron, fight hands, took iron (C_T_IRON), battery (C_T_FOOD), lamp (C_T_LAMP), lost, text; RRRGGGBB, not #E3 |
+| port #123B | %10 / 0 | byteback/route.asm | layer 2 shown / hidden by the old port, besides nextreg #69 bit 7 |

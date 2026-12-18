@@ -35,6 +35,7 @@ run:
 .loop:
 	halt
 	call	frame
+	call	Score.frame		; time, the pointer of EASY
 	ld	a,(result)
 	cp	BBK_PLAYING
 	jr	z,.loop
@@ -49,11 +50,13 @@ run:
 .sound:
 	call	fx_play
 .over:
+	ld	a,(result)
+	call	Score.finish		; the score, before over_show shows NEW BEST
 	call	over_show
+	call	Route.show		; the map of the route
 	di
 	call	Sound.stop		; the file is written with the ROM in slots 0-1
-	ld	a,(result)
-	call	Difficulty.count
+	call	Save.write
 	ld	a,(result)
 	ret
 
@@ -70,6 +73,7 @@ new_maze:
 	ld	(fight_attrs + 3),a	; } a lost fight leaves them on
 	ld	(fight_attrs + 5 + 3),a	; }
 	call	path_reset
+	call	Score.reset
 	call	build
 	call	mobs_place
 	call	hero_start

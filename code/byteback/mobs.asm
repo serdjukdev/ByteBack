@@ -25,7 +25,8 @@ MOB_X			equ	0		; cell it stands on / goes to
 MOB_Y			equ	1
 MOB_DIR			equ	2		; DIR_* of its step
 MOB_LEFT		equ	3		; px to the end of the step, 0 = stands
-MOB_ON			equ	4		; 1 = alive
+MOB_ON			equ	4		; 0 = gone; bit 0 - alive, bit MOB_HUNT_BIT - hunts the hero
+MOB_HUNT_BIT		equ	1		; set by mob_choose: the sprite is PAT_MOB_HUNT
 MOB_AX			equ	5		; cell it was at when MOB_WAIT was set
 MOB_AY			equ	6
 MOB_WAIT		equ	7		; hunting: steps left to get away from there
@@ -228,6 +229,10 @@ mobs_frame:
 	jr	z,.next			; fight_look shows this one
 .sprite:
 	ld	a,(anim_mob + ANIM_PAT)
+	bit	MOB_HUNT_BIT,(ix + MOB_ON)
+	jr	z,.calm
+	add	a,PAT_MOB_HUNT - PAT_MOB
+.calm:
 	ld	b,a
 	call	spr_put
 .next:
@@ -275,6 +280,7 @@ mob_rel:
 
 ; IX - monster on its cell: takes the next one. Kills A, BC, DE, HL
 mob_choose:
+	res	MOB_HUNT_BIT,(ix + MOB_ON)
 	ld	a,(ix + MOB_BORED)
 	or	a
 	jr	z,.look
@@ -330,6 +336,7 @@ mob_choose:
 .moves:
 	call	mob_anchor
 .sees:
+	set	MOB_HUNT_BIT,(ix + MOB_ON)
 	call	rnd
 	cp	BBK_MOB_LAZY
 	jr	c,.wander
@@ -418,5 +425,4 @@ mob_go:
 	ret
 
 place_tries:	db	0		; mobs_place: bad places for this one
-mob_count:	db	0		; monsters of this game, the rest of mobs are off (difficulty.asm)
 mobs:		block	BBK_MOBS * MOB_SIZE, 0

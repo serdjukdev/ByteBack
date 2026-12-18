@@ -90,6 +90,7 @@ fight_frame:
 	ld	d,(ix + MOB_Y)
 	call	cell_addr
 	res	MZ_MOB_BIT,(hl)
+	call	Score.kill		; before the sword is spent
 	ld	a,(carry)
 	cp	MZ_SWORD
 	ret	nz

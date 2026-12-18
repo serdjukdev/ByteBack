@@ -153,8 +153,10 @@ stand_up:
 	ret
 
 ; Hero pushes an item: food is eaten, sword / treasure taken or swapped with
-; the one in his hands, a prisoner shows the way and is gone. HL - its cell in BBK_MAP, DE - cell. Kills all but IX, IY
+; the one in his hands, a prisoner shows the way and is gone. HL - its cell in BBK_MAP, DE - cell, C - DIR_* to it. Kills all but IX, IY
 use_item:
+	ld	a,c
+	ld	(Score.take_dir),a	; for the map of the route
 	ld	a,(hl)
 	and	MZ_TYPE
 	cp	MZ_PRISONER
@@ -223,10 +225,12 @@ use_item:
 	call	carry_show
 	call	energy_show
 	ld	a,(use_sound)
+	call	Score.take		; to the log of the route
 	jp	fx_play
 
 ; A step costs energy; none left - lost. Kills A, BC, DE, HL
 spend:
+	call	Score.move
 	ld	hl,energy_frac
 	ld	a,(hl)
 	sub	ENERGY_STEP

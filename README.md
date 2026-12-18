@@ -38,7 +38,10 @@ You are a bit. Find the lost byte deep in the circuit board maze and bring it ba
 | NORMAL | some loops, at least 140 moves |
 | HARD | few loops, at least 200 moves |
 
-The title shows the wins, losses and the win rate of the chosen difficulty.
+The title shows the wins, losses, win rate, best time and longest winning streak of the chosen difficulty.
+Win without a single fight with the soldering iron to earn the medal of the difficulty.
+On EASY an arrow at the edge of the screen points to the byte, or to the port once you carry it.
+The game over screen shows your time, moves and bugs killed.
 The difficulty and the score are saved to `byteback.sav` next to the game.
 
 ## Rules

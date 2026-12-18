@@ -100,6 +100,7 @@ pre code { background: none; padding: 0; }
 		<a href="#byteback-diff">Сложность, счёт и сохранение</a>
 		<a href="#byteback-credit">Бегущая цветом строка внизу заставки и описания</a>
 		<a href="#byteback-title">Заменить картинку заставки</a>
+		<a href="#byteback-booklet">Буклет для игрока (PDF)</a>
 	</div>
 	<div class="tools">
 		<button id="open-all">Раскрыть всё</button>
@@ -113,10 +114,11 @@ pre code { background: none; padding: 0; }
 <summary>Собрать и запустить</summary>
 <ol>
 	<li>Открыть в VS Code папку <code>C:\ZX\projects next\ByteBack</code>.</li>
-	<li>Нажать Ctrl+Shift+B: соберётся игра и запустится эмулятор.
+	<li>Нажать Ctrl+Shift+B: соберётся игра, потом буклет, потом запустится эмулятор.
 		<span class="where">задачи — <code>.vscode/tasks.json</code></span></li>
 	<li>Готовая игра — <code>next-sd/ByteBack/ByteBack.nex</code>. Других файлов на SD ей не нужно.
-		<span class="where">путь — <code>SAVENEX OPEN</code> в конце <code>code/launcher.asm</code>; папку <code>ByteBack</code> сборка сама не создаёт</span></li>
+		<span class="where">путь — <code>SAVENEX OPEN</code> в конце <code>code/launcher.asm</code>; папку <code>ByteBack</code> сборка сама не создаёт</span></li>	<li>Рядом ложится буклет <code>ByteBack.pdf</code>, его же копия — <code>docs/booklet.pdf</code>.
+		<span class="where">путь — задача <code>booklet</code> в <code>.vscode/tasks.json</code>; как устроен — <a href="#byteback-booklet">здесь</a></span></li>
 </ol>
 </details>
 <details id="memory">
@@ -132,7 +134,9 @@ pre code { background: none; padding: 0; }
 #13-#14   3, 7  спрайты; в конце второй — звуки
 #15       7     музыка заставки
 #16       3     шрифт тайлмапа, при запуске копируется в банк 5
-#17-#5F   -     свободно</pre>
+#17       3     путь героя за партию: байт на шаг (route.asm)
+#18-#1D   2     слой 2 карты пути после игры
+#1E-#5F   -     свободно</pre>
 <ul class="notes">
 	<li>Номера страниц — <code>code/base/defines.asm</code>.</li>
 	<li>Код игры должен влезть в одну страницу 8K. Не влез — сборка остановится на <code>ASSERT $ &lt;= #E000</code> в <code>byteback.asm</code>.</li>
@@ -178,7 +182,7 @@ Space      FIRE: играть, обзор
 	<li>Поле, скрол и дорисовка — <code>code/byteback/field.asm</code>. Экран ULA — кольцо 32x24 знакоместа, за кадр дорисовывается не больше одного столбца или ряда, сразу после <code>halt</code>.</li>
 	<li>Видно 248x184 пикселя: по 4 с каждой стороны срезает обрезка, под ней появляются новые столбцы и ряды.</li>
 	<li>Зажаты две кнопки — герой сначала поворачивает, если там свободно, иначе идёт прямо.</li>
-	<li>Мечей столько же, сколько монстров; еды — <code>BBK_FOODS</code> в <code>maze.asm</code>.</li>
+	<li>Мечей столько же, сколько монстров; еды и пленников — по сложности, <code>DIFF_*_FOODS</code>, <code>DIFF_*_LAMPS</code> в <code>difficulty.asm</code>.</li>
 	<li>Энергия — <code>BBK_ENERGY_MAX</code> (длина полосы, 1 = пиксель), <code>BBK_ENERGY_MOVES</code> (на сколько ходов хватает полной полосы, больше 224), <code>BBK_FOOD_ENERGY</code> (сколько пикселей полосы даёт еда) в <code>hero.asm</code>.</li>
 	<li>Предмет берётся нажатием в его сторону: <code>use_item</code> в <code>hero.asm</code>. Кнопку можно держать на ходу: в каждой новой клетке она берёт снова, в одной клетке — один раз на нажатие (<code>use_lock</code>). На его месте стена, в комнате сокровища — пол.</li>
 	<li>Меч и сокровище меняются местами. Энергия полная — еда остаётся.</li>
@@ -188,7 +192,7 @@ Space      FIRE: играть, обзор
 	<li>Как далеко монстры друг от друга в начале — <code>BBK_MOB_APART</code>, клеток.</li>
 	<li>Звуки — <a href="#byteback-fx">здесь</a>.</li>
 	<li>Клетка с монстром помечена в карте битом <code>MZ_MOB</code>, жёлтый путь — битами <code>MZ_PATH_A</code>, <code>MZ_PATH_B</code>: читаешь тип клетки — сначала <code>and MZ_TYPE</code>.</li>
-	<li>Пленники — <code>code/byteback/path.asm</code>. Сколько их — <code>BBK_PRISONERS</code> в <code>maze.asm</code>, сколько виден путь — <code>BBK_PATH_TIME</code>, кадров.</li>
+	<li>Пленники — <code>code/byteback/path.asm</code>. Сколько их — <code>DIFF_*_LAMPS</code> в <code>difficulty.asm</code>, сколько виден путь — <code>BBK_PATH_TIME</code>, кадров.</li>
 	<li>Пленник показывает путь к сокровищу, где бы оно ни лежало; сокровище в руках — путь к старту. После этого пленник исчезает, на его месте стена. Спросил другого, пока путь виден: старый стирается, новый в это время рисуется; общие клетки остаются жёлтыми. Спросил и третьего — остаток самого старого стирается по <code>BBK_WIPE_FAST</code> клеток за кадр, пока ищется новый путь.</li>
 	<li>Путь — жёлтый фон клеток (<code>ATTR_PATH</code>), растёт от героя: <code>BBK_PATH_STEP</code> кадров на клетку. Время <code>BBK_PATH_TIME</code> идёт с начала рисования. Вышло — путь стирается от своего начала к концу, <code>BBK_WIPE_STEP</code> кадров на клетку.</li>
 	<li>Путь появляется примерно через секунду: волна считается по частям, <code>BBK_WAVE_NODES</code> узлов за кадр.</li>
@@ -239,6 +243,7 @@ start.png      разъём, середина комнаты старта, сю�
 sit.png        герой заснул                                     SPEED_SIT
 fight.png      вспышка драки, мигает поверх героя и жука       SPEED_FIGHT
 bug.png        жук, монстр                                      SPEED_MOB
+bug_hunt.png   жук, который охотится на героя; кадров столько же, как у bug.png
 iron.png       паяльник, меч: на стене и в рамочке              SPEED_SWORD
 byte.png       байт, сокровище: в комнате, на стене, в рамочке  SPEED_TREASURE
 battery.png    батарейка, еда на стене                          SPEED_FOOD
@@ -247,7 +252,13 @@ lamp.png       лампочка, узник на стене                     
 <pre>frame.png      рамочка, 24x24; предмет 16x16 ложится в середину, в рамочке он тоже анимируется и качается
 bar_full.png   кусок полосы энергии, полный, 16x16
 bar_empty.png  кусок полосы энергии, пустой, 16x16
-arrow.png      стрелка выбора сложности на заставке, 16x16, вправо</pre>
+arrow.png      стрелка выбора сложности на заставке, 16x16, вправо
+pointer_0.png  указатель на EASY, наконечник 16x16, вправо
+pointer_22.png то же, на 22,5° вверх
+pointer_45.png то же, 45°
+pointer_67.png то же, 67,5°
+pointer_90.png то же, вверх
+medal.png      медаль на заставке, 16x16, кадры в ряд (4)               MEDAL_SPEED</pre>
 <p><b>Обзор</b> (держишь FIRE) — <code>assets/byteback/view/</code>, PNG 8x8</p>
 <pre>wall, floor, start, byte, iron, battery, lamp   клетки, цвета Спектрума
 hero, bug                                       спрайты, кадры в ряд: 16x8 — два     SPEED_VIEW</pre>
@@ -310,10 +321,12 @@ hero, bug                                       спрайты, кадры в р
 	<li>Сыграть звук в коде:
 <pre>	ld	a,FX_TAKE
 	call	fx_play</pre></li>
+	<li>Сыграть вторым голосом, поверх первого: <code>call fx_play2</code>.</li>
 </ol>
 <ul class="notes">
-	<li>Играет <code>code/byteback/fx.asm</code>: один голос, один бит, как у биппера. Сэмплов нет, звук считается кодом каждый кадр, играет его DMA. Процессор не ждёт, кадр не замирает.</li>
-	<li>Звук, который стоит в списке ниже, важнее: верхний его не перебивает. Поэтому шаги не глушат остальное.</li>
+	<li>Играет <code>code/byteback/fx.asm</code>: два голоса по одному биту, как у биппера. Сэмплов нет, звук считается кодом каждый кадр, играет его DMA. Процессор не ждёт, кадр не замирает.</li>
+	<li>Голос 1 — звуки игры. Звук, который стоит в списке ниже, важнее: верхний его не перебивает. Поэтому шаги не глушат остальное.</li>
+	<li>Голос 2 — сигналы, сейчас только <code>TICK</code>: энергия на исходе. Он складывается с голосом 1 и его не перебивает.</li>
 	<li>Драка звучит по кругу, пока её не сменит победа или смерть.</li>
 	<li>Громкость — <code>FX_LEVEL</code> в <code>fx.asm</code>, до 127.</li>
 	<li>Код и звуки лежат в конце страниц картинок, с <code>FX_OFFSET</code>: 2 КБ на всё, картинок из-за этого не больше 56.</li>
@@ -323,16 +336,33 @@ hero, bug                                       спрайты, кадры в р
 <summary>Сложность, счёт и сохранение</summary>
 <ol>
 	<li>На заставке влево/вправо листают сложность по кругу: EASY, NORMAL, HARD. FIRE — играть с ней.</li>
-	<li>Числа сложности — в начале <code>code/byteback/difficulty.asm</code>: <code>DIFF_*_LOOPS</code>, <code>DIFF_*_NODES</code>, <code>DIFF_*_MOBS</code> (жуков, паяльников столько же), что значат — написано там же.</li>
+	<li>Числа сложности — в начале <code>code/byteback/difficulty.asm</code>: <code>DIFF_*_LOOPS</code>, <code>DIFF_*_NODES</code>, <code>DIFF_*_MOBS</code> (жуков, паяльников столько же), <code>DIFF_*_FOODS</code> (батареек), <code>DIFF_*_LAMPS</code> (лампочек), что значат — написано там же.</li>
 	<li>Жуков больше, чем <code>BBK_MOBS</code> в <code>mobs.asm</code>, — сначала поднять его, до 64; каждый жук — байты в странице игры.</li>
 	<li>Сложность при первом запуске, пока нет файла, — <code>DIFF_START</code> там же.</li>
 	<li>Ряд слова сложности — <code>ROW_DIFF</code>, первый ряд счёта — <code>ROW_STATS</code>, там же, ряды ULA с 0.</li>
-	<li>Счёт — столбиком у левого края: сложность, <code>WON</code>, <code>LOST</code>, <code>RATE</code> в процентах. Столбец — <code>STATS_COL</code> из 80: 0 — край тайлмапа на бордюре, 8 — край картинки.</li>
+	<li>Счёт — столбиком у левого края: сложность, <code>WON</code>, <code>LOST</code>, <code>RATE</code> в процентах, <code>BEST</code> — лучшее время победы, <code>STREAK</code> — самая длинная серия побед подряд. Столбец — <code>STATS_COL</code> из 80: 0 — край тайлмапа на бордюре, 8 — край картинки.</li>
 	<li>Стрелки — спрайт <code>assets/byteback/sprites/arrow.png</code>, 16x16, смотрит вправо; левая — он же, отражённый.</li>
 	<li>Как далеко стрелки отходят — <code>ARROW_SWING</code>, зазор до слова — <code>ARROW_GAP</code>, в пикселях.</li>
 	<li>Цвета слова и счёта — <code>colours</code> в <code>difficulty.asm</code>, строки 8 и 9 списка.</li>
 	<li>Счёт у каждой сложности свой.</li>
-	<li>Файл — <code>byteback.sav</code> рядом с <code>.nex</code>, 13 байт: сложность, потом по 2 слова (победы, поражения) на каждую.</li>
+	<li>Медаль — за победу без единой драки с паяльником: блестит справа от названия сложности, своя у каждой. Картинка — <code>assets/byteback/sprites/medal.png</code>, 4 кадра; место — <code>MEDAL_X</code>, <code>MEDAL_Y</code>, скорость — <code>MEDAL_SPEED</code> в <code>difficulty.asm</code>.</li>
+	<li>Время, ходы и убитые жуки партии — <code>code/byteback/score.asm</code>; на экране конца игры они под текстом, с ряда <code>ROW_OVER_STATS</code>, и при победе и при проигрыше. Быстрее прежнего — ещё <code>NEW BEST</code>.</li>
+	<li>Энергии меньше <code>LOW_ENERGY</code>, 30% (в <code>score.asm</code>) — полоса мигает, <code>LOW_BLINK</code> кадров видна, столько же нет, и при каждом появлении тикает вторым голосом.</li>
+	<li>Жук, который охотится на героя, рисуется картинкой <code>bug_hunt.png</code>; сдался или бродит — снова <code>bug.png</code>.</li>
+	<li>После текста конца игры, по FIRE, — карта пути: <code>code/byteback/route.asm</code>. Весь лабиринт на слое 2, клетка — <code>CELL_PX</code> пикселей, старт в середине. По пути идёт точка героя.</li>
+	<li>Путь сам растёт, как герой ходил, примерно за 2^<code>ROUTE_SHIFT</code> кадров.</li>
+	<li>Влево/вправо — путь больше не растёт сам, игрок ведёт его назад и вперёд. Сначала шаг через кадр (<code>HOLD_SLOW</code> кадров), потом шаг за кадр, после <code>HOLD_FAST</code> кадров — по <code>HOLD_STEPS</code>.</li>
+	<li>Назад путь стирается только там, где герой раньше не ходил: сколько раз пройдена клетка — <code>COUNTS</code> в странице лабиринта.</li>
+	<li>Драка отмечается на клетке героя, взятый предмет — на клетке стены, где он лежал. Путь отметки не закрашивает.</li>
+	<li>FIRE — путь сразу до конца, FIRE в конце — заставка.</li>
+	<li>На карте: зелёный — старт, оранжевый — где лежал байт, голубой — путь, жёлтый — драка с паяльником, розовый — драка голыми руками, сиреневый — взял паяльник, салатовый — батарейку, белый — лампочку, красный — где проиграл. Цвета — <code>C_*</code> в <code>route.asm</code>.</li>
+	<li>Путь пишется в страницу <code>LOG_PAGE</code>: байт на шаг, драку или взятый предмет, до <code>LOG_SIZE</code>; дальше не пишется.</li>
+	<li>Стрелка к цели — <code>code/byteback/pointer.asm</code>, только на сложности <code>POINTER_DIFF</code> (EASY): плавно ездит по бордюру вокруг окна, наверху — поверх полосы энергии; смотрит на байт, с байтом в руках — на разъём. Цель ближе <code>NEAR_X</code>, <code>NEAR_Y</code> клеток или открыт обзор — стрелки нет.</li>
+	<li>Точка на бордюре считается точно, по линии от героя к цели; стрелка едет к ней не быстрее <code>GLIDE_PX</code> пикселей за кадр (4 — круг за 5 секунд).</li>
+	<li>Где кольцо — <code>RING_L</code>, <code>RING_R</code>, <code>RING_T</code>, <code>RING_B</code> там же.</li>
+	<li>Стрелка — наконечник с вырезом сзади, смотрит из центра через своё место, 16 сторон. Картинки — <code>pointer_0.png</code>, <code>pointer_22.png</code>, <code>pointer_45.png</code>, <code>pointer_67.png</code>, <code>pointer_90.png</code> (на столько градусов вверх от «вправо»); остальные — они же, отражённые.</li>
+	<li>На EASY спрайты видны на всём экране, а жуков, уходящих из окна, прячут 24 чёрные накладки вокруг окна, как сверху.</li>
+	<li>Файл — <code>byteback.sav</code> рядом с <code>.nex</code>, 34 байта: сложность; победы, поражения; лучшее время; серия сейчас; лучшая серия; медаль — каждое для трёх сложностей. Файл в 13 байт (только счёт) тоже читается.</li>
 	<li>Файл читается один раз при запуске, пишется при старте игры (сложность) и после её конца (счёт).</li>
 </ol>
 <ul class="notes">
@@ -367,6 +397,20 @@ hero, bug                                       спрайты, кадры в р
 	<li>Строки пикселей 56–63 оставить пустыми: там игра пишет <code>PRESS FIRE</code>. Другой ряд — <code>ROW_PRESS</code> в <code>code/byteback/title.asm</code>, ряды считаются с 0.</li>
 	<li>На строках 184–191 поверх картинки идёт <a href="#byteback-credit">надпись об авторах</a>, на рядах <code>ROW_DIFF</code> и <code>ROW_STATS</code> — <a href="#byteback-diff">сложность и счёт</a>; картинка видна между буквами.</li>
 	<li>Готовый <code>.scr</code> поверх <code>title.scr</code> не класть: следующий <code>convert.bat</code> затрёт его картинкой из <code>title.png</code>.</li>
+</ul>
+</details>
+<details id="byteback-booklet">
+<summary>Буклет для игрока (PDF)</summary>
+<ol>
+	<li>Буклет собирается сам при Ctrl+Shift+B. Отдельно — <code>python assets/byteback/booklet.py</code>.</li>
+	<li>Готовый буклет — <code>docs/booklet.pdf</code>: A4, 8 страниц, английский. <code>--out файл.pdf</code> кладёт ещё копию туда.</li>
+</ol>
+<ul class="notes">
+	<li>Нужны Pillow и Chrome или Edge: скрипт печатает в PDF через браузер без окна.</li>
+	<li>Числа скрипт берёт из <code>equ</code> в <code>code/byteback/*.asm</code>: поменял число в коде — запусти скрипт заново.</li>
+	<li>Картинки — из <code>assets/byteback/</code>: спрайты, клетки, обзор, заставка.</li>
+	<li>Тексты буклета — в самом <code>booklet.py</code>; правило поменялось — поправить и текст там.</li>
+	<li><code>python booklet.py --html</code> кладёт рядом ещё <code>booklet.html</code>, чтобы посмотреть вёрстку в браузере.</li>
 </ul>
 </details>
 </details>

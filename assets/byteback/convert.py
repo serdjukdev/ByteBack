@@ -24,12 +24,14 @@ CELLS = ["wall", "floor", "start"]
 VIEW = CELLS + ["byte", "iron", "battery", "lamp"]     # порядок MZ_*
 # файл, размер кадра, имя в _pics.asm
 ANIMATED = [("sprites/hero", 16, "HERO"), ("sprites/sit", 16, "SIT"), ("sprites/fight", 16, "FIGHT"),
-            ("sprites/bug", 16, "MOB"), ("sprites/iron", 16, "SWORD"), ("sprites/byte", 16, "TREASURE"),
+            ("sprites/bug", 16, "MOB"), ("sprites/bug_hunt", 16, "MOB_HUNT"), ("sprites/iron", 16, "SWORD"), ("sprites/byte", 16, "TREASURE"),
             ("sprites/battery", 16, "FOOD"), ("sprites/lamp", 16, "PRISONER"),
-            ("view/hero", 8, "HERO_DOT"), ("view/bug", 8, "MOB_DOT")]
-# без кадров; frame - 4 куска 16x16 подряд; bar_empty сразу после bar_full; arrow - стрелка заставки
+            ("view/hero", 8, "HERO_DOT"), ("view/bug", 8, "MOB_DOT"), ("sprites/medal", 16, "MEDAL")]
+# без кадров; frame - 4 куска 16x16 подряд; bar_empty сразу после bar_full; arrow - стрелка заставки;
+# pointer_0, _22, _45, _67, _90 - указатель на EASY: 0, 22.5, 45, 67.5, 90 градусов вверх от «вправо»
 SINGLE = [("sprites/frame", 24, "FRAME"), ("sprites/bar_full", 16, "BAR_FULL"), ("sprites/bar_empty", 16, "BAR_EMPTY"),
-          ("sprites/arrow", 16, "ARROW")]
+          ("sprites/arrow", 16, "ARROW"), ("sprites/pointer_0", 16, "PTR_0"), ("sprites/pointer_22", 16, "PTR_22"),
+          ("sprites/pointer_45", 16, "PTR_45"), ("sprites/pointer_67", 16, "PTR_67"), ("sprites/pointer_90", 16, "PTR_90")]
 PATTERNS_MAX = 56       # дальше в страницах спрайтов лежат звуки (FX_OFFSET в byteback.asm)
 TRANSPARENT = 0xE3      # SPR_TRANSPARENT
 FONT = os.path.join(HERE, "..", "..", "data", "font", "f_part_1.SpecCHR")

@@ -13,6 +13,7 @@ FX_WON	equ	9	; жук побеждён
 FX_DEAD	equ	10	; жук победил
 FX_STARVED	equ	11	; батарейка села
 FX_WIN	equ	12	; байт на месте, программа загрузилась
+FX_TICK	equ	13	; энергия на исходе, тикает; только второй голос
 
 fx_table:
 	dw	fx_step_1
@@ -27,6 +28,7 @@ fx_table:
 	dw	fx_dead
 	dw	fx_starved
 	dw	fx_win
+	dw	fx_tick
 ; frames, phase step, its change a frame, width, its change; 0 - end, #FF - again
 fx_step_1:
 	db	1
@@ -303,4 +305,9 @@ fx_win:
 	db	16
 	dw	#153A, #0000
 	db	60, 253
+	db	0
+fx_tick:
+	db	1
+	dw	#1CF7, #0000
+	db	24, 0
 	db	0

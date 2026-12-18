@@ -40,6 +40,9 @@ START_PROG:	equ	#8100
 		include	"base/tilemap.asm"
 		include	"base/save.asm"
 		include	"byteback/difficulty.asm"	; game code too: the game page is full
+		include	"byteback/score.asm"
+		include	"byteback/pointer.asm"
+		include	"byteback/route.asm"
 		display	"end code: ",/A,$
 		ASSERT	$ <= #C000
 

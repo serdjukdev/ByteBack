@@ -13,10 +13,21 @@
             ]
         },
         {
+            "label": "booklet",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "assets/byteback/booklet.py",
+                "--out",
+                "C:\\ZX\\other\\cspect-next-2gb\\2gb\\next-sd\\ByteBack\\ByteBack.pdf"
+            ]
+        },
+        {
             "label": "Build",
             "type": "shell",
             "command": "C:\\ZX\\emul\\xpeccy-plus-2026.8.2-win-x64\\xpeccy-plus.exe",
-            "dependsOn": ["sjasmplus"],
+            "dependsOn": ["sjasmplus", "booklet"],
+            "dependsOrder": "sequence",
             "args": [
                 "-l",
                 "C:\\ZX\\other\\cspect-next-2gb\\2gb\\next-sd\\ByteBack\\ByteBack.labels",

@@ -6,8 +6,7 @@
 ; Сколько стен пробить и как далеко сокровище - по сложности: code/byteback/difficulty.asm
 BBK_LOOPS_STEP		equ	4		; на сколько меньше стен, если места для сокровища не нашлось
 
-BBK_FOODS		equ	24		; еды в лабиринте
-BBK_PRISONERS		equ	12		; пленников, показывают путь
+; Сколько жуков (паяльников столько же), батареек и лампочек - тоже по сложности
 
 BBK_MAP			equ	#6000		; cells, 64 * 64, MZ_*
 BBK_STEPS		equ	#7000		; node: steps from the start room, STEPS_NONE = not reached; in the game - path.asm
@@ -54,8 +53,9 @@ build:
 	ld	a,(hl)
 	ld	(min_steps),a
 	inc	hl
-	ld	a,(hl)
-	ld	(mob_count),a
+	ld	de,mob_count
+	ld	bc,3
+	ldir				; mob_count, food_count, lamp_count
 .again:
 	call	carve
 	call	open_loops
@@ -78,11 +78,13 @@ place_items:
 	ld	b,a
 	ld	a,MZ_SWORD
 	call	.put
+	ld	a,(food_count)
+	ld	b,a
 	ld	a,MZ_FOOD
-	ld	b,BBK_FOODS
 	call	.put
+	ld	a,(lamp_count)
+	ld	b,a
 	ld	a,MZ_PRISONER
-	ld	b,BBK_PRISONERS
 ; A - MZ_*, B - how many, not 0
 .put:
 	ld	(.type + 1),a
@@ -540,6 +542,9 @@ rnd_node:
 seed:		dw	1
 loops_now:	db	0		; walls to open in this try
 min_steps:	db	0		; room_steps of the treasure room at least: nodes + 1
+mob_count:	db	0		; } this game, from Difficulty.table, in this order:
+food_count:	db	0		; } monsters (the rest of mobs are off), food,
+lamp_count:	db	0		; } prisoners
 start_node:	dw	0		; top left node of the start room (x, y)
 start_cell:	dw	0		; centre of the start room: x, y
 treasure_at:	dw	0		; where the treasure lies now; not used while he carries it

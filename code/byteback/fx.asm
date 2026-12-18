@@ -1,5 +1,8 @@
-; Звуки BYTE BACK, как у биппера: один голос, один бит, считаются кодом каждый кадр.
+; Звуки BYTE BACK, как у биппера: два голоса по одному биту, считаются кодом каждый кадр.
 ; Fills the next buffer, Sound.frame plays it by the DMA. No samples.
+; Voice 1 (fx_play): the game sounds, a more important one is not cut.
+; Voice 2 (fx_play2): signals, e.g. FX_TICK; added to voice 1. Both always
+; computed: the frame price is fixed.
 ; Runs in SLOT_7 (end of BBK_PIC_PAGE + 1) all the game long.
 ; Sounds: _fx.asm, written by assets/byteback/sounds/make_sounds.py.
 
@@ -27,9 +30,61 @@ fx_play:
 	ld	(fx_left),a
 	ret
 
-; Once a frame, any time after Sound.frame: the next buffer. Worst, noise:
-; ~110 T * SND_FRAME = 35000 T. Kills all but IY
+; A - FX_*: on voice 2, as fx_play. Kills A, BC, DE, HL
+fx_play2:
+	push	af
+	call	fx_swap
+	pop	af
+	call	fx_play
+	jr	fx_swap
+
+; Once a frame, any time after Sound.frame: the next buffer, both voices.
+; Worst, both noise: ~2 * 35000 + 16000 T. Kills all but IY
 fx_mix:
+	ld	hl,(Sound.dst)
+	ld	(fx_out),hl
+	call	fx_voice
+	call	fx_swap
+	ld	hl,fx_buf
+	ld	(fx_out),hl
+	call	fx_voice
+	call	fx_swap
+	ld	hl,fx_buf		; voice 2 added: a + b - silence
+	ld	de,(Sound.dst)
+	ld	bc,SND_FRAME
+.mix:
+	ld	a,(de)
+	add	a,(hl)
+	sub	SND_SILENCE
+	ld	(de),a
+	inc	hl
+	inc	de
+	dec	bc
+	ld	a,b
+	or	c
+	jr	nz,.mix
+	ret
+
+; Voice 1 and voice 2 change places: fx_on .. fx_part_end and fx2_state.
+; Kills A, BC, DE, HL
+fx_swap:
+	ld	hl,fx_on
+	ld	de,fx2_state
+	ld	b,FX_STATE
+.byte:
+	ld	a,(de)
+	ld	c,(hl)
+	ld	(hl),a
+	ld	a,c
+	ld	(de),a
+	inc	hl
+	inc	de
+	djnz	.byte
+	ret
+
+; The voice of fx_on .. fx_part_end -> SND_FRAME bytes to (fx_out). Worst,
+; noise: ~110 T * SND_FRAME = 35000 T. Kills all but IY
+fx_voice:
 	ld	a,(fx_on)
 	or	a
 	jr	z,.silence
@@ -56,7 +111,7 @@ fx_mix:
 	xor	a
 	ld	(fx_on),a
 .silence:
-	ld	hl,(Sound.dst)
+	ld	hl,(fx_out)
 	ld	e,l
 	ld	d,h
 	inc	de
@@ -87,7 +142,7 @@ fx_mix:
 	ld	iy,FX_LOOPS
 	ld	a,e
 	ld	hl,(fx_phase)
-	ld	de,(Sound.dst)
+	ld	de,(fx_out)
 	or	a
 	jr	z,.noise
 	ld	ixl,a
@@ -145,3 +200,13 @@ fx_slide:	dw	0		; added to it every frame
 fx_width:	db	0		; FX_NOISE, FX_REST, pulse: high byte of the phase below it
 fx_width_add:	db	0
 fx_part_end:
+FX_STATE	equ	fx_part_end - fx_on
+fx2_state:			; voice 2 while voice 1 plays, the same order
+	db	0
+	dw	0, 0, 0, 1
+	db	0
+	dw	0, 0
+	db	0, 0
+	ASSERT	$ - fx2_state == FX_STATE
+fx_out:		dw	0		; buffer the voice is written to
+fx_buf:		ds	SND_FRAME	; voice 2 of this frame

@@ -16,7 +16,9 @@ BBK_GFX_PAGE:		equ	#12	; 1 стр: заставка, шрифт, тексты о
 BBK_PIC_PAGE:		equ	#13	; 2 стр: спрайты, слот 3; в конце второй - звуки (fx.asm), слот 7
 BBK_MUS_PAGE:		equ	#15	; 1 стр: музыка заставки и её буферы (music.asm), слот 7
 TILES_PAGE:		equ	#16	; 1 стр: шрифт тайлмапа (data/byteback/tiles.bin), при запуске копируется в банк 5
-; дальше, с #17 по #5F, свободно
+LOG_PAGE:		equ	#17	; 1 стр: путь героя за партию (byteback/route.asm), слот 3 на время записи
+ROUTE_L2_PAGE:		equ	#18	; 6 стр, #18-#1D: слой 2 для карты пути после игры, слот 2 на время рисования
+; дальше, с #1E по #5F, свободно
 
 LAYER_ORDER:		equ	#15		; nextreg: sprites, layers order, sprite clip
 LAYERS_GAME:		equ	%00101011	; S U L, sprites on and clipped over the border; bit 6 = 0: later sprite on top

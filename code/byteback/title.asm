@@ -150,6 +150,7 @@ over_show:
 	call	print
 	ld	bc,ROW_OVER_2 * 256 + INK_CYAN + BRIGHT
 	call	print			; the second line lies after the first
+	call	Score.over_text
 	ld	hl,txt_press
 	ld	bc,ROW_OVER_PRESS * 256 + INK_WHITE + BRIGHT + FLASH_BIT
 	call	print
