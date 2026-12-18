@@ -8,12 +8,13 @@ FX_TAKE	equ	4	; взял паяльник
 FX_FOOD	equ	5	; батарейка: зарядка
 FX_LAMP	equ	6	; лампочка: щёлкнула и зажглась
 FX_BYTE	equ	7	; взял байт
-FX_FIGHT	equ	8	; драка, пока идёт бой
-FX_WON	equ	9	; жук побеждён
-FX_DEAD	equ	10	; жук победил
-FX_STARVED	equ	11	; батарейка села
-FX_WIN	equ	12	; байт на месте, программа загрузилась
-FX_TICK	equ	13	; энергия на исходе, тикает; только второй голос
+FX_ZAP	equ	8	; конденсатор: разряд, жуки замерли
+FX_FIGHT	equ	9	; драка, пока идёт бой
+FX_WON	equ	10	; жук побеждён
+FX_DEAD	equ	11	; жук победил
+FX_STARVED	equ	12	; батарейка села
+FX_WIN	equ	13	; байт на месте, программа загрузилась
+FX_TICK	equ	14	; энергия на исходе, тикает; только второй голос
 
 fx_table:
 	dw	fx_step_1
@@ -23,6 +24,7 @@ fx_table:
 	dw	fx_food
 	dw	fx_lamp
 	dw	fx_byte
+	dw	fx_zap
 	dw	fx_fight
 	dw	fx_won
 	dw	fx_dead
@@ -118,6 +120,26 @@ fx_byte:
 	db	12
 	dw	#1FCC, #0000
 	db	90, 249
+	db	0
+fx_zap:
+	db	2
+	dw	#90D3, #AF8B
+	db	0, 0
+	db	3
+	dw	#29D7, #EF1B
+	db	100, 236
+	db	2
+	dw	#70A4, #B797
+	db	0, 0
+	db	4
+	dw	#1823, #F8EC
+	db	90, 243
+	db	1
+	dw	#5075, #0000
+	db	0, 0
+	db	14
+	dw	#0218, #FFEA
+	db	60, 252
 	db	0
 fx_fight:
 	db	2

@@ -5,6 +5,7 @@
   view/*.png     8x8, то же самое, для обзора                                 -> view.bin
   sprites/*.png  16x16, любые цвета, прозрачность                            -> sprites.bin
   view/hero.png, view/bug.png - тоже спрайты, только 8x8
+  medals/*.png   160x32: 5 картинок 32x32 в ряд, любые цвета, прозрачность    -> medals.bin
   title.png      256x192, заставка; те же цвета и правило двух цветов          -> title.scr
   Кадры спрайта - в ряд в одном PNG: 32x16 = 2 кадра. Без кадров: frame 24x24, bar_*.
   Номера картинок и число кадров - в code/byteback/_pics.asm, его пишет этот скрипт.
@@ -21,12 +22,16 @@ PICS = os.path.join(HERE, "..", "..", "code", "byteback", "_pics.asm")
 
 # порядок = номера MZ_* (code/byteback/maze.asm)
 CELLS = ["wall", "floor", "start"]
-VIEW = CELLS + ["byte", "iron", "battery", "lamp"]     # порядок MZ_*
+VIEW = CELLS + ["byte", "iron", "battery", "lamp", "capacitor", "capacitor"]     # порядок MZ_*
 # файл, размер кадра, имя в _pics.asm
 ANIMATED = [("sprites/hero", 16, "HERO"), ("sprites/sit", 16, "SIT"), ("sprites/fight", 16, "FIGHT"),
             ("sprites/bug", 16, "MOB"), ("sprites/bug_hunt", 16, "MOB_HUNT"), ("sprites/iron", 16, "SWORD"), ("sprites/byte", 16, "TREASURE"),
             ("sprites/battery", 16, "FOOD"), ("sprites/lamp", 16, "PRISONER"),
-            ("view/hero", 8, "HERO_DOT"), ("view/bug", 8, "MOB_DOT"), ("sprites/medal", 16, "MEDAL")]
+            ("sprites/capacitor", 16, "CAP"), ("sprites/capacitor_empty", 16, "CAP_EMPTY"), ("sprites/bug_frozen", 16, "MOB_ICE"),
+            ("view/hero", 8, "HERO_DOT"), ("view/bug", 8, "MOB_DOT")]
+# порядок = биты Save.medal; в ряд 4 кадра блеска и тёмная, ещё не полученная
+MEDALS = ["iron", "lamp", "battery", "time"]
+MEDAL_PICS = 5
 # без кадров; frame - 4 куска 16x16 подряд; bar_empty сразу после bar_full; arrow - стрелка заставки;
 # pointer_0, _22, _45, _67, _90 - указатель на EASY: 0, 22.5, 45, 67.5, 90 градусов вверх от «вправо»
 SINGLE = [("sprites/frame", 24, "FRAME"), ("sprites/bar_full", 16, "BAR_FULL"), ("sprites/bar_empty", 16, "BAR_EMPTY"),
@@ -148,6 +153,29 @@ def font_tiles():
     return bytes(out)
 
 
+def rgb332(p):
+    if p[3] < 128:
+        return TRANSPARENT
+    r, g, b = (p[0] * 7 + 127) // 255, (p[1] * 7 + 127) // 255, (p[2] * 3 + 127) // 255
+    return r << 5 | g << 2 | b
+
+
+def medals():
+    """Медали для слоя 2 (320x256): по столбцам сверху вниз, 1024 байта картинка."""
+    out = bytearray()
+    for name in MEDALS:
+        path = os.path.join(HERE, "medals", name + ".png")
+        if not os.path.exists(path):
+            errors.append(f"medals/{name}.png: нет файла")
+            continue
+        img = Image.open(path).convert("RGBA")
+        if img.size != (32 * MEDAL_PICS, 32):
+            errors.append(f"medals/{name}.png: размер {img.width}x{img.height}, а нужен {32 * MEDAL_PICS}x32")
+            continue
+        out += bytes(rgb332(img.getpixel((x, y))) for x in range(img.width) for y in range(32))
+    return bytes(out)
+
+
 def sprite(img, size):
     """Один кадр: куски 16x16, байт на точку RRRGGGBB."""
     out = bytearray()
@@ -157,11 +185,7 @@ def sprite(img, size):
                 for x in range(16):
                     px, py = ox + x, oy + y
                     p = img.getpixel((px, py)) if px < size and py < size else (0, 0, 0, 0)
-                    if p[3] < 128:
-                        out.append(TRANSPARENT)
-                    else:
-                        r, g, b = (p[0] * 7 + 127) // 255, (p[1] * 7 + 127) // 255, (p[2] * 3 + 127) // 255
-                        out.append(r << 5 | g << 2 | b)
+                    out.append(rgb332(p))
     return bytes(out)
 
 
@@ -186,6 +210,7 @@ def main():
     view = [cell(f"view/{n}", 8) for n in VIEW]
     screen = title()
     tiles = font_tiles()
+    medal = medals()
     sprites, total, frames = [], 0, []
     equ = ["; Пишет assets/byteback/convert.py, руками не править.",
            "; Номера картинок в sprites.bin и сколько у них кадров.", ""]
@@ -213,6 +238,7 @@ def main():
     files = {"cells.bin": b"".join(p + a for p, a in cells),
              "view.bin": b"".join(p for p, _ in view) + b"".join(a for _, a in view),
              "sprites.bin": b"".join(sprites),
+             "medals.bin": medal,
              "title.scr": screen,
              "tiles.bin": tiles}
     for name, data in files.items():

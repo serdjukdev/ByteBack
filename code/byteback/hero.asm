@@ -168,6 +168,8 @@ use_item:
 	pop	hl
 	jp	.empty
 .item:
+	cp	MZ_CAP
+	jp	nc,Capacitor.use	; charged or not, it stays
 	cp	MZ_TREASURE
 	ld	b,FX_BYTE
 	jr	z,.sound

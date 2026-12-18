@@ -13,9 +13,10 @@ SPEED_TREASURE		equ	12
 SPEED_SWORD		equ	12
 SPEED_FOOD		equ	12
 SPEED_PRISONER		equ	12
+SPEED_CAP		equ	4		; искры на конденсаторе
 SPEED_VIEW		equ	12		; герой и монстр в обзоре
 
-; Предметы качаются вверх-вниз кодом (узник - нет): кадров игры на один шаг bob_table
+; Предметы качаются вверх-вниз кодом (узник и конденсатор - нет): кадров игры на один шаг bob_table
 SPEED_BOB		equ	8
 
 SPR_POOL		equ	SPR_HERO	; places for items and monsters: 0..63
@@ -210,7 +211,7 @@ items_frame:
 	ld	c,a
 	cp	MZ_PRISONER
 	ld	a,(.y)
-	jr	z,.still
+	jr	nc,.still		; and the capacitors
 	ld	hl,bob_y
 	add	a,(hl)
 .still:
@@ -317,6 +318,8 @@ anim_items:				; in the order of MZ_*, from MZ_ITEMS
 		BBK_ANIM PAT_SWORD, SWORD_FRAMES, SPEED_SWORD
 		BBK_ANIM PAT_FOOD, FOOD_FRAMES, SPEED_FOOD
 		BBK_ANIM PAT_PRISONER, PRISONER_FRAMES, SPEED_PRISONER
+		BBK_ANIM PAT_CAP, CAP_FRAMES, SPEED_CAP
+		BBK_ANIM PAT_CAP_EMPTY, CAP_EMPTY_FRAMES, SPEED_CAP
 anim_hero_dot:	BBK_ANIM PAT_HERO_DOT, HERO_DOT_FRAMES, SPEED_VIEW
 anim_mob_dot:	BBK_ANIM PAT_MOB_DOT, MOB_DOT_FRAMES, SPEED_VIEW
 ANIMS		equ	($ - anims) / ANIM_SIZE

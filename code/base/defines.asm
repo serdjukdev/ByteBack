@@ -18,7 +18,9 @@ BBK_MUS_PAGE:		equ	#15	; 1 стр: музыка заставки и её буф�
 TILES_PAGE:		equ	#16	; 1 стр: шрифт тайлмапа (data/byteback/tiles.bin), при запуске копируется в банк 5
 LOG_PAGE:		equ	#17	; 1 стр: путь героя за партию (byteback/route.asm), слот 3 на время записи
 ROUTE_L2_PAGE:		equ	#18	; 6 стр, #18-#1D: слой 2 для карты пути после игры, слот 2 на время рисования
-; дальше, с #1E по #5F, свободно
+MEDALS_L2_PAGE:		equ	#1E	; 10 стр, #1E-#27: слой 2 для медалей, 320x256, слот 2 на время рисования
+MEDALS_PAGE:		equ	#28	; 3 стр, #28-#2A: картинки медалей (data/byteback/medals.bin), слот 3 на время рисования
+; дальше, с #2B по #5F, свободно
 
 LAYER_ORDER:		equ	#15		; nextreg: sprites, layers order, sprite clip
 LAYERS_GAME:		equ	%00101011	; S U L, sprites on and clipped over the border; bit 6 = 0: later sprite on top

@@ -14,10 +14,10 @@ LOG_ADDR		equ	#6000		; LOG_PAGE in SLOT_3
 LOG_SIZE		equ	#2000		; entries; more are not written
 LOG_IRON		equ	4		; a fight won with the soldering iron
 LOG_HANDS		equ	5		; won bare-handed
-LOG_TAKE		equ	6		; 6..21: took a thing, + kind * 4 + DIR_* from the hero; kind: iron, battery, lamp, byte (FX_TAKE..)
-LOG_FIRST_BIT		equ	7		; + a step, set by the map: the first time in its cell
-	ASSERT	ByteBack.FX_FOOD == ByteBack.FX_TAKE + 1 && LOG_TAKE + 16 <= 1 << LOG_FIRST_BIT
-	ASSERT	ByteBack.FX_LAMP == ByteBack.FX_TAKE + 2 && ByteBack.FX_BYTE == ByteBack.FX_TAKE + 3
+LOG_TAKE		equ	6		; 6..25: took a thing, + kind * 4 + DIR_* from the hero; kind: iron, battery, lamp, byte, capacitor (FX_TAKE..)
+LOG_FIRST_BIT		equ	7		; + a step or a thing, set by the map: the first time in its cell
+	ASSERT	ByteBack.FX_FOOD == ByteBack.FX_TAKE + 1 && LOG_TAKE + 20 <= 1 << LOG_FIRST_BIT
+	ASSERT	ByteBack.FX_LAMP == ByteBack.FX_TAKE + 2 && ByteBack.FX_BYTE == ByteBack.FX_TAKE + 3 && ByteBack.FX_ZAP == ByteBack.FX_TAKE + 4
 WALKED			equ	ByteBack.BBK_STEPS	; 64 * 64, 1 - the route is on the cell; BBK_MAP_PAGE: free after the game
 	ASSERT	WALKED + 64 * 64 <= #8000
 
@@ -49,6 +49,7 @@ C_HANDS			equ	%11100111	; fight won bare-handed
 C_T_IRON		equ	%10010011	; took: the iron
 C_T_FOOD		equ	%10011100	; a battery
 C_T_LAMP		equ	%11111111	; a lamp; the byte - C_BYTE
+C_T_CAP			equ	%01001111	; used a capacitor
 C_LOST			equ	%11100000
 C_TEXT			equ	%11111111
 
@@ -66,7 +67,8 @@ begin:
 
 ; A - entry: into the log, if there is room. Swapped the iron and the byte and
 ; at once back, on the same side: nothing changed, the first swap leaves the
-; log - swapping on the spot never fills it. Slot 3 = BBK_MAP_PAGE. Kills DE, HL
+; log - swapping on the spot never fills it. The same capacitor again and
+; again - one entry. Slot 3 = BBK_MAP_PAGE. Kills DE, HL
 log:
 	cp	LOG_TAKE
 	jr	c,.put
@@ -83,10 +85,13 @@ log:
 	jr	c,.new
 	pop	de			; D - the new one
 	push	de
+	cp	d
+	jr	z,.same			; a capacitor
 	xor	d
 	and	3			; the side: low 2 bits of both
 	jr	nz,.new
 	ld	(len),hl		; the last one is undone
+.same:
 	pop	af
 	ret
 .new:
@@ -400,12 +405,7 @@ step:
 	or	a
 	jr	nz,.walked
 	inc	(hl)
-	ld	hl,(done)		; the first time here: noted in the entry
-	ld	de,LOG_ADDR - 1
-	add	hl,de
-	nextreg	SLOT_3,LOG_PAGE
-	set	LOG_FIRST_BIT,(hl)
-	nextreg	SLOT_3,BBK_MAP_PAGE
+	call	note_first
 .walked:
 	ld	hl,(pos)
 	call	to_map
@@ -419,7 +419,13 @@ step:
 	cp	LOG_TAKE
 	jr	c,.fight
 	call	thing			; A - colour, DE - its wall cell on the map
+	ld	c,a
+	call	peek
+	cp	c
+	jr	z,.last			; marked already
+	ld	a,c
 	call	plot
+	call	note_first
 	jr	.last
 .fight:
 	ld	c,C_IRON
@@ -445,8 +451,18 @@ step:
 	or	a
 	ret
 
+; The entry drawn last: LOG_FIRST_BIT set. Kills DE, HL
+note_first:
+	ld	hl,(done)
+	ld	de,LOG_ADDR - 1
+	add	hl,de
+	nextreg	SLOT_3,LOG_PAGE
+	set	LOG_FIRST_BIT,(hl)
+	nextreg	SLOT_3,BBK_MAP_PAGE
+	ret
+
 ; One entry back: a step - its cell wiped if it was the first time there, a fight or a
-; thing - its mark wiped. Slot 3 = BBK_MAP_PAGE. OUT: CF = 1 - it was at the start.
+; thing (the first mark there) - its mark wiped. Slot 3 = BBK_MAP_PAGE. OUT: CF = 1 - it was at the start.
 ; Kills all but IY
 back:
 	ld	hl,(done)
@@ -464,17 +480,20 @@ back:
 	dec	hl
 	ld	(done),hl
 	call	entry
-	bit	LOG_FIRST_BIT,a
-	jr	z,.known
+	ld	c,a
 	and	(1 << LOG_FIRST_BIT) - 1
+	cp	LOG_TAKE
+	jr	nc,.thing
+	cp	LOG_IRON
+	jr	nc,.event
+	bit	LOG_FIRST_BIT,c
+	jr	z,.known
 	push	af
 	call	walk_pos
 	ld	(hl),0
 	call	fix_pos			; not walked before
 	pop	af
 .known:
-	cp	LOG_IRON
-	jr	nc,.event
 	xor	2			; the way back
 	ld	hl,(pos)
 	call	go
@@ -482,12 +501,12 @@ back:
 	or	a
 	ret
 .event:
-	cp	LOG_TAKE
-	jr	nc,.thing
 	call	fix_pos			; the mark of the fight goes
 	or	a
 	ret
 .thing:
+	bit	LOG_FIRST_BIT,c
+	ret	z			; marked before too; CF = 0
 	call	thing			; HL - its cell
 	ld	a,C_WALL		; mostly it lay in a wall
 	call	fix_cell
@@ -507,7 +526,7 @@ thing:
 	ld	a,c
 	rrca
 	rrca
-	and	3			; kind
+	and	7			; kind
 	ld	hl,thing_colours
 	add	hl,a
 	ld	a,(hl)
@@ -755,16 +774,17 @@ legend:
 	db	C_T_IRON, "IRON", 0
 	db	C_T_FOOD, "BATT", 0
 	db	C_T_LAMP, "LAMP", 0
+	db	C_T_CAP, "CAP", 0
 	db	0
 txt_lost:	db	"LOST", 0
 txt_keys:	db	"<WALK>", 0
 txt_fire:	db	"FIRE", 0
 
 ; the route does not paint over these
-marks:		db	C_START, C_BYTE, C_IRON, C_HANDS, C_T_IRON, C_T_FOOD, C_T_LAMP
+marks:		db	C_START, C_BYTE, C_IRON, C_HANDS, C_T_IRON, C_T_FOOD, C_T_LAMP, C_T_CAP
 MARKS			equ	$ - marks
 ; by kind of the thing taken
-thing_colours:	db	C_T_IRON, C_T_FOOD, C_T_LAMP, C_BYTE
+thing_colours:	db	C_T_IRON, C_T_FOOD, C_T_LAMP, C_BYTE, C_T_CAP
 
 len:		dw	0		; entries in the log
 byte_home:	dw	0		; where the byte lay at the start: x, y

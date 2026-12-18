@@ -31,7 +31,7 @@ def sec(frames):
     s = frames / FPS
     return f"{s:.1f}".rstrip("0").rstrip(".")
 DIFFS = ["EASY", "NORMAL", "HARD"]
-D = {k: [E[f"DIFF_{n}_{k}"] for n in DIFFS] for k in ("LOOPS", "NODES", "MOBS", "FOODS", "LAMPS")}
+D = {k: [E[f"DIFF_{n}_{k}"] for n in DIFFS] for k in ("LOOPS", "NODES", "MOBS", "FOODS", "LAMPS", "CAPS")}
 CELL = E["BBK_CELL"]
 hero_step = CELL // E["BBK_SPEED"]
 mob_step = CELL // E["BBK_MOB_SPEED"]
@@ -56,6 +56,8 @@ N = dict(
     free=E["BBK_MOB_FREE"] * 2, apart=E["BBK_MOB_APART"],
     view_w=E["VIEW_W"], view_h=E["VIEW_H"], near_x=E["NEAR_X"], near_y=E["NEAR_Y"],
     low=moves(E["LOW_ENERGY"]),
+    freeze=sec(E["CAP_FREEZE"]), warn=sec(E["CAP_WARN"]), charge=sec(E["CAP_CHARGE"]),
+    calm=sec(E["CAP_FREEZE"] - E["CAP_WARN"]), run=E["CAP_FREEZE"] // hero_step,
 )
 
 # ---------- pictures ----------
@@ -74,8 +76,9 @@ def tag(img, k, cls="px", w=None):
         return f'<img class="{cls}" src="{uri(big(img, k))}" style="width:{w}mm;height:auto">'
     return f'<img class="{cls}" src="{uri(big(img, k))}" width="{img.width * k}" height="{img.height * k}">'
 
-SPR = {n: frame0(f"sprites/{n}.png") for n in ("hero", "byte", "bug", "bug_hunt", "iron", "battery", "lamp", "sit", "fight")}
-MEDAL = frame0("sprites/medal.png")
+SPR = {n: frame0(f"sprites/{n}.png") for n in ("hero", "byte", "bug", "bug_hunt", "iron", "battery", "lamp", "capacitor", "capacitor_empty", "bug_frozen", "sit", "fight")}
+MEDALS = {n: png(f"medals/{n}.png").crop((0, 0, 32, 32)) for n in ("iron", "lamp", "battery", "time")}
+MEDAL_DARK = png("medals/time.png").crop((128, 0, 160, 32))
 CELLS = {n: png(f"cells/{n}.png") for n in ("floor", "wall", "start")}
 VIEW = {n: png(f"view/{n}.png") for n in ("floor", "wall", "start", "hero", "bug", "byte", "iron", "battery", "lamp")}
 
@@ -109,7 +112,7 @@ def field_scene():
     """the window: hero, a bug, items in the walls"""
     m = ["#########",
          "#...#.I.#",
-         "#.#.#.#.#",
+         "#.C.#.#.#",
          "#.#...#.B",
          "#.###.#.#",
          "#...L...#",
@@ -118,25 +121,57 @@ def field_scene():
     for y, row in enumerate(m):
         for x, c in enumerate(row):
             paste(img, CELLS["floor" if c == "." else "wall"], x * CELL, y * CELL)
-            if c in "IBL":
-                paste(img, {"I": SPR["iron"], "B": SPR["battery"], "L": SPR["lamp"]}[c], x * CELL + 4, y * CELL + 4)
+            if c in "IBLC":
+                paste(img, {"I": SPR["iron"], "B": SPR["battery"], "L": SPR["lamp"], "C": SPR["capacitor"]}[c], x * CELL + 4, y * CELL + 4)
     paste(img, SPR["hero"], 5 * CELL + 4, 3 * CELL + 4)
     paste(img, SPR["bug"], 1 * CELL + 4, 5 * CELL + 4)
     return img
 
-def start_scene():
-    m = ["#######",
-         "#.....#",
-         "#.....#",
-         "#..S..#",
-         "#.....#",
-         "#.....#",
-         "###.###"]
+def room_scene(m, hero):
+    """a room 3x3 and the tracks around; S - the port, T - the byte on the floor"""
     img = Image.new("RGBA", (7 * CELL, 7 * CELL), (0, 0, 0, 255))
     for y, row in enumerate(m):
         for x, c in enumerate(row):
-            paste(img, CELLS[{"#": "wall", ".": "floor", "S": "start"}[c]], x * CELL, y * CELL)
-    paste(img, SPR["hero"], 2 * CELL + 4, 3 * CELL + 4)
+            paste(img, CELLS[{"#": "wall", ".": "floor", "S": "start", "T": "floor"}[c]], x * CELL, y * CELL)
+            if c == "T":
+                paste(img, SPR["byte"], x * CELL + 4, y * CELL + 4)
+    paste(img, SPR["hero"], hero[0] * CELL + 4, hero[1] * CELL + 4)
+    return img
+
+def start_scene():
+    return room_scene([".....#.",
+                       ".###.#.",
+                       ".#...#.",
+                       ".#.S.#.",
+                       ".....#.",
+                       ".#####.",
+                       "......."], (2, 3))
+
+def byte_scene():
+    return room_scene([".#.....",
+                       ".#.###.",
+                       ".#...#.",
+                       ".#.T.#.",
+                       ".#.....",
+                       ".#####.",
+                       "......."], (4, 3))
+
+def freeze_scene():
+    """a used capacitor, the bit walks through frozen bugs"""
+    m = ["#############",
+         "#...#.......#",
+         "#.#.#.###.#.#",
+         "#...........#",
+         "###C#.#.###.#"]
+    img = Image.new("RGBA", (13 * CELL, 5 * CELL), (0, 0, 0, 255))
+    for y, row in enumerate(m):
+        for x, c in enumerate(row):
+            paste(img, CELLS["floor" if c == "." else "wall"], x * CELL, y * CELL)
+            if c == "C":
+                paste(img, SPR["capacitor_empty"], x * CELL + 4, y * CELL + 4)
+    for x, y in ((6, 3), (9, 3), (7, 1)):
+        paste(img, SPR["bug_frozen"], x * CELL + 4, y * CELL + 4)
+    paste(img, SPR["hero"], 6 * CELL - 10, 3 * CELL + 4)
     return img
 
 def view_maze(w, h, seed, loops):
@@ -341,7 +376,7 @@ def pages():
     <div class="shot" style="border-radius:6mm;box-shadow:0 8mm 22mm rgba(40,30,90,.28)">{tag(title, 2)}</div>
   </div>
   <div style="position:absolute;bottom:22mm;left:20mm;right:20mm;display:flex;gap:6mm;align-items:center">
-    {''.join(f'<div class="tile" style="width:18mm;height:18mm">{tag(SPR[n], 3)}</div>' for n in ("hero", "byte", "bug", "iron", "battery", "lamp"))}
+    {''.join(f'<div class="tile" style="width:18mm;height:18mm">{tag(SPR[n], 3)}</div>' for n in ("hero", "byte", "bug", "iron", "battery", "lamp", "capacitor"))}
     <div style="margin-left:auto;text-align:right;font-size:9pt;color:#6b7080">Inspired by <b>Maziacs</b><br>by Don Priestley, 1983</div>
   </div>
 </div>""")
@@ -353,14 +388,18 @@ def pages():
   <h2>Bring the byte back</h2>
   <p class="lead">The maze is a circuit board: chips are the walls, tracks are the floor. Somewhere far away lies the lost byte.
   Find it, pick it up and carry it back to the green port in the room where you started.</p>
-  <div class="grid2">
+  <div style="display:grid;grid-template-columns:65mm 50.5mm 50.5mm;gap:5mm">
     <div>
-      <div class="shot">{tag(field_scene(), 3, w=92)}</div>
+      <div class="shot">{tag(field_scene(), 3, w=65)}</div>
       <div class="cap">The window always keeps you in the middle. Items sit inside the walls; bugs walk the tracks.</div>
     </div>
     <div>
-      <div class="shot">{tag(start_scene(), 3, w=72)}</div>
-      <div class="cap">The start room. Step onto the green port with the byte in your hands &mdash; and you win.</div>
+      <div class="shot">{tag(byte_scene(), 3, w=50.5)}</div>
+      <div class="cap"><b>1. Take it.</b> The lost byte: a chip in the middle of a 3&times;3 room. Push towards it.</div>
+    </div>
+    <div>
+      <div class="shot">{tag(start_scene(), 3, w=50.5)}</div>
+      <div class="cap"><b>2. Bring it home.</b> Step onto the green port in the start room with the byte &mdash; and you win.</div>
     </div>
   </div>
   <h3>How you win and how you lose</h3>
@@ -371,7 +410,7 @@ def pages():
   </div>
   <h3>Controls</h3>
   <table>
-    <thead><tr><th>Action</th><th>Keyboard</th><th>Joystick</th></tr></thead>
+    <thead><tr><th>Action</th><th>Keyboard</th><th>Joystick 1 (Kempston or Mega Drive)</th></tr></thead>
     <tbody>
       <tr><td>Walk</td><td>W A S D</td><td>Directions</td></tr>
       <tr><td>Take an item</td><td>Push towards it</td><td>Push towards it</td></tr>
@@ -381,7 +420,7 @@ def pages():
       <tr><td>Start the game</td><td>Space</td><td>Fire</td></tr>
     </tbody>
   </table>
-  <p class="cap">Joystick 1: Kempston or Mega Drive pad.</p>
+
   {foot(2)}
 </div>""")
 
@@ -390,8 +429,7 @@ def pages():
 <div class="page" style="--acc:#2f6bff">
   <div class="kicker">Who is who</div><div class="bar"></div>
   <h2>Things on the board</h2>
-  <p class="lead">Every item is built into a wall. Walk up to it and push towards it: you take it without leaving your cell.
-  Holding a key while walking takes an item in every new cell, but only one per push.</p>
+  <p class="lead">Push towards a thing to use it: you stay in your cell. Hold a key while walking, and you use a thing in every new cell, but only one per push.</p>
   <div style="display:grid;gap:2.6mm">
     {item(SPR["hero"], 3, "Bit", "That's you", f"<p>Moves {N['hero_cps']} cells a second &mdash; {N['faster']}&times; as fast as a bug. "
       f"Stand idle for {N['sit']} s and the bit sits down to sleep: a bug that finds you sleeping wins at once.</p>")}
@@ -402,7 +440,8 @@ def pages():
     {item(SPR["battery"], 3, "Battery", "Energy", f"<p>Recharges you by {N['battery']} moves (up to full). If you are already full, the battery stays in the wall for later.</p>")}
     {item(SPR["lamp"], 3, "Lamp", "Shows the way", f"<p>Lights the way in yellow: to the byte, or &mdash; once you carry it &mdash; to the port. "
       f"The lamp is gone after one use. The light grows from you at {N['path_cps']} cells a second and stays for {N['path']} s.</p>")}
-    {item(SPR["bug"], 3, "Bug", "The enemy", f"<p>Wanders the tracks and hunts you when you are near. Read all about them on the next pages.</p>")}
+    {item(SPR["capacitor"], 3, "Capacitor", "Stops the bugs", f"<p>Push it: every bug in the maze freezes and turns blue for {E['CAP_FREEZE'] // 50} s. Walk right through them, no fight. "
+      f"They blink just before they wake up. It is never used up: grey means empty, ready again {E['CAP_CHARGE'] // 50} s after the push. More on page 7.</p>")}
   </div>
   {foot(3)}
 </div>""")
@@ -468,9 +507,11 @@ def pages():
       <div style="display:flex;gap:3mm;margin-bottom:2mm">
         <div style="text-align:center"><div class="tile" style="width:15mm;height:15mm">{tag(SPR['bug'], 2)}</div><div class="cap" style="margin:1mm 0 0">calm</div></div>
         <div style="text-align:center"><div class="tile" style="width:15mm;height:15mm">{tag(SPR['bug_hunt'], 2)}</div><div class="cap" style="margin:1mm 0 0">hunting</div></div>
+        <div style="text-align:center"><div class="tile" style="width:15mm;height:15mm">{tag(SPR['bug_frozen'], 2)}</div><div class="cap" style="margin:1mm 0 0">frozen</div></div>
       </div>
       <p style="font-size:9pt;margin:0 0 3mm"><b>Watch the colour.</b> A bug turns red the moment it smells you and stays red while it hunts.
-      When it gives up or ignores you, its own colour comes back: you see at once which bugs are after you.</p>
+      When it gives up or ignores you, its own colour comes back: you see at once which bugs are after you.
+      <b>Blue with sparks</b> is frozen by a capacitor: walk right through it. Blinking? It is about to wake up.</p>
       <div class="cap">The red square: {N['zone']}&times;{N['zone']} cells a bug can smell. The bit is inside &mdash; walls do not help. The other bug is too far away.</div>
     </div>
   </div>
@@ -481,6 +522,7 @@ def pages():
     <li><b>Giving up.</b> While hunting, a bug that stays within {N['span']} cells of one spot for {N['wait']} s ({wait_steps} of its steps) loses you. Getting further away starts the count again; so does you leaving its square.</li>
     <li><b>Ignoring.</b> For the next {N['bored']} s ({bored_steps} steps) it wanders and does not smell you, even right next to you.</li>
     <li><b>Speed.</b> A bug walks {N['mob_cps']} cells a second, you walk {N['hero_cps']}. You can always outrun it.</li>
+    <li><b>Frozen.</b> A capacitor stops every bug for {N['freeze']} s. A frozen bug does not walk, smell or fight. Then it goes on with what it was doing.</li>
     <li><b>Crowds.</b> Two bugs never share a cell, so they block each other in narrow tracks. Bugs can enter the start room.</li>
     <li><b>At the start</b> no bug stands closer than {N['free']} moves to you, and bugs stand at least {N['apart']} cells apart.</li>
   </ul>
@@ -493,20 +535,20 @@ def pages():
 <div class="page" style="--acc:#ff5a47">
   <div class="kicker">Close contact</div><div class="bar"></div>
   <h2>Fights</h2>
-  <p class="lead">When a bug touches you, a fight starts. Its result is decided in the first moment; the rest is a show.
+  <p class="lead">When a bug touches you, a fight starts &mdash; unless the bug is frozen. The result is decided in the first moment; the rest is a show.
   While a fight goes on, every other bug stands still.</p>
-  <div class="shot" style="background:#000;padding:6mm 10mm">{tag(fight_strip(), 5)}</div>
-  <table style="margin-top:6mm">
+  <div class="shot" style="background:#000;padding:3mm 10mm">{tag(fight_strip(), 5)}</div>
+  <table style="margin-top:6mm;white-space:nowrap">
     <thead><tr><th>You are</th><th class="c">Fight lasts</th><th class="c">Energy</th><th class="c">You win</th><th>After</th></tr></thead>
     <tbody>
       <tr><td><b>Holding an iron</b></td><td class="c">{N['f_sword']} s</td><td class="c">{N['c_sword']} moves</td><td class="c">always</td><td>The iron is used up</td></tr>
       <tr><td><b>Bare-handed</b> (or holding the byte)</td><td class="c">{N['f_hands']} s</td><td class="c">{N['c_hands']} moves</td><td class="c">1 in {N['luck']}</td><td>Lost: game over</td></tr>
       <tr><td><b>Asleep</b></td><td class="c">{N['f_sit']} s</td><td class="c">&mdash;</td><td class="c">never</td><td>Game over</td></tr>
+      <tr><td><b>Touching a frozen bug</b></td><td class="c">no fight</td><td class="c">&mdash;</td><td class="c">&mdash;</td><td>You walk through it</td></tr>
     </tbody>
   </table>
   <ul style="margin-top:5mm">
-    <li>Only one fight at a time.</li>
-    <li>A won fight removes the bug for good.</li>
+    <li>A won fight removes the bug for good. A frozen bug cannot be beaten: wait till it wakes up.</li>
     <li>Not enough energy for the fight &mdash; you lose it, even with an iron.</li>
     <li>Carrying the byte means your hands are not free for the iron: the byte and an iron swap places when you take one.</li>
   </ul>
@@ -521,8 +563,47 @@ def pages():
   {foot(6)}
 </div>""")
 
-    # 7 difficulty
-    rows = [("Bugs (and irons)", "MOBS"), ("Batteries", "FOODS"), ("Lamps", "LAMPS"), ("Extra openings in walls", "LOOPS")]
+    # 7 capacitors
+    caps = stat(" / ".join(str(n) for n in D["CAPS"]), "on EASY / NORMAL / HARD")
+    def look(name, label):
+        return (f'<div style="text-align:center"><div class="tile">{tag(SPR[name], 3)}</div>'
+                f'<div class="cap" style="margin:1mm 0 0">{label}</div></div>')
+    P.append(f"""
+<div class="page" style="--acc:#8a3cf0">
+  <div class="kicker">Stop the bugs</div><div class="bar"></div>
+  <h2>Capacitors</h2>
+  <p class="lead">Push a capacitor: a flash, a crack, and every bug in the whole maze freezes for {N['freeze']} s.
+  Tracks are one cell wide, so this is how you get past a bug without a fight.</p>
+  <div class="shot">{tag(freeze_scene(), 2, w=150)}</div>
+  <div class="cap">The capacitor in the wall has just been used and is grey. The bit walks right through the frozen bugs.</div>
+  <div class="flow">
+    <div class="state" style="background:#8a3cf0"><b>Push</b><span>All bugs stop, near and far, hunting or not.</span></div>
+    <div class="arrow">&rarr;</div>
+    <div class="state" style="background:#1f7fe0"><b>{N['calm']} s: blue</b><span>Walk through them. Nobody can hurt you, even asleep.</span></div>
+    <div class="arrow">&rarr;</div>
+    <div class="state" style="background:#ff5a47"><b>{N['warn']} s: blinking</b><span>They are about to wake up. Get away from them!</span></div>
+    <div class="arrow">&rarr;</div>
+    <div class="state" style="background:#5b6070"><b>Awake</b><span>A bug that touches you now starts a normal fight.</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:auto 1fr;gap:6mm;align-items:center;margin-top:4mm">
+    <div style="display:flex;gap:3mm">{look("capacitor", "ready")}{look("capacitor_empty", "empty")}{look("bug_frozen", "frozen bug")}</div>
+    <div class="stats" style="margin:0">{stat(f"{N['run']}", "cells you walk while they stand")}{stat(f"{N['charge']} s", "from the push to ready again")}{caps}</div>
+  </div>
+  <h3>The details</h3>
+  <ul>
+    <li><b>It stays in the wall.</b> Use it as often as you like. While it is grey, pushing it does nothing.</li>
+    <li><b>Each one charges by itself.</b> Reach another one in time and the {N['freeze']} s start again from the beginning; they do not add up.</li>
+    <li><b>It is free.</b> It costs no energy and does not need your hands: push it with the byte or an iron, you keep what you carry.</li>
+    <li><b>No fight, no win.</b> You cannot beat a frozen bug, and your iron is not used up.</li>
+    <li><b>The clock does not wait.</b> The bugs wake up on time even while you look at the map, and you still fall asleep after {N['sit']} s.</li>
+    <li><b>Find them on the map.</b> Hold Fire: capacitors are drawn there too. They stand far from each other.</li>
+  </ul>
+  <div class="tip">Do not push it too early. Let the bug come close, push, walk through it and run: you are faster.</div>
+  {foot(7)}
+</div>""")
+
+    # 8 difficulty
+    rows = [("Bugs (and irons)", "MOBS"), ("Batteries", "FOODS"), ("Lamps", "LAMPS"), ("Capacitors", "CAPS"), ("Extra openings in walls", "LOOPS")]
     trs = "".join(f"<tr><td>{n}</td>" + "".join(f'<td class="c">{v}</td>' for v in D[k]) + "</tr>" for n, k in rows)
     trs += "<tr><td>Byte at least this many moves away</td>" + "".join(f'<td class="c">{v * 2}</td>' for v in D["NODES"]) + "</tr>"
     trs += '<tr><td>Pointer to the goal</td><td class="c">yes</td><td class="c">&mdash;</td><td class="c">&mdash;</td></tr>'
@@ -549,10 +630,25 @@ def pages():
   <h3>Level code</h3>
   <p>Every maze has a code, like <b>E04217</b>: the difficulty letter and the number of the maze. The end screen shows it. Give it to a friend: on the title pick LEVEL CODE, press Fire,
   set it with the directions, then PLAY. Same maze, same items, same bugs at the start.</p>
-  {foot(7)}
+  {foot(8)}
 </div>""")
 
-    # 8 score, credits
+    # 9 score, credits
+    def clock(s):
+        return f"{s // 60}:{s % 60:02d}"
+    medals = "".join(
+        f'<div class="item"><div class="tile">{tag(MEDALS[n], 2)}</div><div><h3>{h}</h3><p>{t}</p></div></div>'
+        for n, h, t in (
+            ("iron", "No iron", "Do not beat a single bug with a soldering iron. You may carry one; bare hands and capacitors are fine."),
+            ("lamp", "No lamps", "Do not push a single lamp. Find the way yourself."),
+            ("battery", "No batteries", "Do not take a single battery. Save your energy: the first charge is all you have."),
+            ("time", "Quick", "Be faster than the time of the difficulty. The clock runs while you look at the map, too.")))
+    medal_rows = "".join(
+        f"<tr><td><b>{h}</b></td>" + "".join(f'<td class="c">{c}</td>' for c in cs) + "</tr>"
+        for h, cs in (("Quick: faster than", [clock(E[f"MEDAL_{n}_TIME"]) for n in DIFFS]),))
+    look = "".join(
+        f'<div style="text-align:center"><div class="tile">{tag(m, 2)}</div><div class="cap" style="margin:1mm 0 0">{t}</div></div>'
+        for m, t in ((MEDAL_DARK, "not yet"), (MEDALS["time"], "yours")))
     P.append(f"""
 <div class="page" style="--acc:#18b87a">
   <div class="kicker">Hall of fame</div><div class="bar"></div>
@@ -563,14 +659,31 @@ def pages():
     <div class="card"><h3>BEST</h3><p>Your fastest win, in minutes and seconds. It shows <b>-:--</b> until you win once.</p></div>
     <div class="card"><h3>STREAK</h3><p>Your longest run of wins in a row. A loss starts the run from zero.</p></div>
   </div>
-  <div class="item" style="margin-top:5mm;grid-template-columns:28mm 1fr">
-    <div class="tile" style="width:28mm;height:28mm">{tag(MEDAL, 5)}</div>
-    <div><h3>The medal</h3><div class="role">One per difficulty</div>
-    <p>Win without killing a single bug with a soldering iron. Bare-handed wins are allowed &mdash; if you dare.
-    The medal shines next to the difficulty name on the title screen.</p></div>
+  <h3>Four medals on every difficulty</h3>
+  <div class="grid2" style="gap:3mm">{medals}</div>
+  <table style="margin-top:4mm">
+    <thead><tr><th></th><th class="c">EASY</th><th class="c">NORMAL</th><th class="c">HARD</th></tr></thead>
+    <tbody>{medal_rows}</tbody>
+  </table>
+  <div style="display:grid;grid-template-columns:auto 1fr;gap:6mm;align-items:center;margin-top:4mm">
+    <div style="display:flex;gap:3mm">{look}</div>
+    <ul style="margin:0">
+      <li>Only a win brings medals, and one win can bring several.</li>
+      <li>They stand on the right of the title screen. A dark one is still to be won.</li>
+      <li>Once won, a medal is yours for good: a loss does not take it away.</li>
+      <li>REPLAY and level codes count too.</li>
+    </ul>
   </div>
-  <h3>After the game</h3>
-  <p>The end screen shows your time, your moves and the bugs you beat, in a win and in a loss. A new best time flashes <b>NEW BEST</b>.
+  <div class="tip">Go for one medal at a time. Lost a good try? REPLAY the same maze: now you know where the byte lies.</div>
+  {foot(9)}
+</div>""")
+
+    # 10 after the game
+    P.append(f"""
+<div class="page" style="--acc:#18b87a">
+  <div class="kicker">What now?</div><div class="bar"></div>
+  <h2>After the game</h2>
+  <p>The end screen shows your time, your moves and the bugs you beat, in a win and in a loss. A new best time flashes <b>NEW BEST</b>, and a new medal is shown at the top.
   Then choose: <b>REPLAY</b> &mdash; the same maze again, <b>MAP</b> &mdash; your route, <b>MENU</b> &mdash; the title.</p>
   <div style="display:grid;grid-template-columns:auto 1fr;gap:6mm;align-items:center;margin-top:3mm">
     <div class="shot">{tag(route_scene(), 2, w=50)}</div>
@@ -586,16 +699,17 @@ def pages():
       <b style="color:#9a48cc;font-family:Consolas,monospace;letter-spacing:.5px">IRON</b><span style="color:#d8dbe4">a soldering iron you took</span>
       <b style="color:#90e000;font-family:Consolas,monospace;letter-spacing:.5px">BATT</b><span style="color:#d8dbe4">a battery you ate</span>
       <b style="color:#ffffff;font-family:Consolas,monospace;letter-spacing:.5px">LAMP</b><span style="color:#d8dbe4">a lamp you asked the way</span>
+      <b style="color:#4a6dff;font-family:Consolas,monospace;letter-spacing:.5px">CAP</b><span style="color:#d8dbe4">a capacitor you used</span>
       <b style="color:#ff2020;font-family:Consolas,monospace;letter-spacing:.5px">LOST</b><span style="color:#d8dbe4">where the game was lost</span>
     </div></div>
   </div>
   <div style="margin-top:4mm" class="card">
     <h3>Credits</h3>
-    <p><b>Created by</b> Mr.Claude.</p>
+    <p><b>Created by</b> Mr.Claude, carefully guided by Serdjuk.</p>
     <p><b>Inspired by</b> <i>Maziacs</i> by Don Priestley (1940&ndash;2024), published by DK'Tronics in 1983. This game is our tribute to him.</p>
     <p style="margin:0"><b>Title music:</b> <i>Carry the Byte</i>.</p>
   </div>
-  {foot(8)}
+  {foot(10)}
 </div>""")
     return P
 

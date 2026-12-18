@@ -27,6 +27,7 @@ reset:
 	djnz	.zero
 	ld	(ByteBack.fx2_state),a	; fx_on of voice 2
 	call	Route.reset
+	call	Capacitor.reset
 	jp	Pointer.init
 
 ; Once a game frame: + a frame of time, low energy, the pointer. Kills all but IY
@@ -38,6 +39,7 @@ frame:
 	ld	hl,time
 	call	inc_word
 	call	low_energy
+	call	Capacitor.frame
 	jp	Pointer.frame
 
 ; Energy below LOW_ENERGY: the bar blinks, voice 2 ticks when it comes back.
@@ -86,9 +88,18 @@ move:
 	ld	a,(ByteBack.walk_dir)
 	jp	Route.log
 
-; A - FX_* of a thing taken (FX_TAKE..FX_BYTE): to the log, LOG_TAKE +
-; kind * 4 + take_dir. Keeps A. Kills DE, HL
+; A - FX_* of a thing taken (FX_TAKE..FX_ZAP): to the log, LOG_TAKE +
+; kind * 4 + take_dir; batteries and lamps are counted for the medals. Keeps A. Kills DE, HL
 take:
+	ld	hl,foods_used
+	cp	ByteBack.FX_FOOD
+	jr	z,.count
+	inc	hl			; lamps_used
+	cp	ByteBack.FX_LAMP
+	jr	nz,.log
+.count:
+	inc	(hl)
+.log:
 	push	af
 	sub	ByteBack.FX_TAKE
 	add	a,a
@@ -100,8 +111,8 @@ take:
 	pop	af
 	ret
 
-; A fight won: + a bug, to the log; with the soldering iron - no medal this
-; game. Kills A, DE, HL
+; A fight won: + a bug, to the log; with the soldering iron - no medal for it
+; this game. Kills A, DE, HL
 kill:
 	ld	hl,bugs
 	call	inc_word
@@ -132,6 +143,7 @@ inc_word:
 ; A - 1 won, 0 lost: the score of this difficulty in Save (written later, with
 ; the sound off), new_best. Kills all but IX, IY
 finish:
+	nextreg	#4A,0			; the flash of a capacitor may be on
 	ld	b,a
 	ld	a,(Save.difficulty)
 	ld	c,a
@@ -190,14 +202,7 @@ finish:
 	ld	a,1
 	ld	(new_best),a
 .medal:
-	ld	a,(sword_used)
-	or	a
-	ret	nz
-	ld	a,c
-	ld	hl,Save.medal
-	add	hl,a
-	ld	(hl),1
-	ret
+	jp	Medals.award
 .lost:
 	ld	a,c
 	add	a,a
@@ -215,9 +220,10 @@ finish:
 	ld	(hl),a
 	ret
 
-; Game over screen: time, moves, bugs, NEW BEST, under the text of the end.
+; Game over screen: new medals, time, moves, bugs, NEW BEST, under the text of the end.
 ; Slot 3 = BBK_GFX_PAGE (the font). Kills all but IX, IY
 over_text:
+	call	Medals.over_show
 	ld	de,Difficulty.buf
 	ld	hl,txt_time
 	call	Difficulty.copy
@@ -303,6 +309,9 @@ time:		dw	0		; frames of this game
 moves:		dw	0
 bugs:		dw	0
 sword_used:	db	0		; a fight won with the soldering iron
+foods_used:	db	0		; } batteries, lamps; in this order
+lamps_used:	db	0		; }
+new_medals:	db	0		; won for the first time now, bits of Save.medal
 new_best:	db	0		; this win is the quickest
 blink:		db	0		; frames of low energy
 vars_end:

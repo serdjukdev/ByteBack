@@ -26,6 +26,7 @@ START_PROG:	equ	#8100
 		ld	b,Difficulty.COLOURS
 		call	Tilemap.init
 		call	Save.load		; interrupts are still off
+		call	Medals.init		; SLOT_2 changed, run sets it
 .game:
 		di
 		call	Sound.stop
@@ -44,6 +45,8 @@ START_PROG:	equ	#8100
 		include	"byteback/pointer.asm"
 		include	"byteback/route.asm"
 		include	"byteback/level_code.asm"
+		include	"byteback/capacitor.asm"
+		include	"byteback/medals.asm"
 		display	"end code: ",/A,$
 		ASSERT	$ <= #C000
 
@@ -54,6 +57,17 @@ START_PROG:	equ	#8100
 		org	#6000
 		incbin	"../data/byteback/tiles.bin"	; Tilemap.init copies it to bank 5
 		ASSERT	$ - #6000 == Tilemap.TM_CHARS * 32
+
+		mmu	3,MEDALS_PAGE
+		org	#6000
+		incbin	"../data/byteback/medals.bin",0,#2000
+		mmu	3,MEDALS_PAGE + 1
+		org	#6000
+		incbin	"../data/byteback/medals.bin",#2000,#2000
+		mmu	3,MEDALS_PAGE + 2
+		org	#6000
+		incbin	"../data/byteback/medals.bin",#4000
+		ASSERT	$ - #6000 == Medals.MEDALS * Medals.MEDAL_PICS * 1024 - #4000
 
 		SAVENEX	OPEN "C:/ZX/other/cspect-next-2gb/2gb/next-sd/ByteBack/ByteBack.nex",START_PROG
 		SAVENEX	CORE 2,0,0		; Next core 2.0.0 minimum required

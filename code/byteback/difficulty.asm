@@ -13,21 +13,25 @@
 ; NODES - экран дольше чёрный.
 ; MOBS - жуков, 1..BBK_MOBS (mobs.asm, места под жуков); паяльников столько же.
 ; FOODS - батареек, LAMPS - лампочек, 1..255.
+; CAPS - конденсаторов, 1..CAPS_MAX (capacitor.asm).
 DIFF_EASY_LOOPS		equ	60
 DIFF_EASY_NODES		equ	50
 DIFF_EASY_MOBS		equ	32
 DIFF_EASY_FOODS		equ	36
 DIFF_EASY_LAMPS		equ	18
+DIFF_EASY_CAPS		equ	16
 DIFF_NORMAL_LOOPS	equ	40
 DIFF_NORMAL_NODES	equ	70
 DIFF_NORMAL_MOBS	equ	40
 DIFF_NORMAL_FOODS	equ	28
 DIFF_NORMAL_LAMPS	equ	12
+DIFF_NORMAL_CAPS	equ	12
 DIFF_HARD_LOOPS		equ	20
 DIFF_HARD_NODES		equ	100
 DIFF_HARD_MOBS		equ	48
 DIFF_HARD_FOODS		equ	24
 DIFF_HARD_LAMPS		equ	12
+DIFF_HARD_CAPS		equ	6
 DIFF_START		equ	1		; 0 easy, 1 normal, 2 hard: пока нет файла сохранения
 DIFFS			equ	3
 
@@ -37,20 +41,15 @@ STATS_COL		equ	0		; столбец счёта из 80: 0 - левый край �
 STATS_ROWS		equ	6		; строк счёта: сложность, победы, поражения, процент, лучшее время, лучшая серия
 STATS_WIDTH		equ	16		; ширина счёта, знаков из 80: самая длинная строка + 1 или больше
 	ASSERT	STATS_COL + STATS_WIDTH <= 80
-MEDAL_X			equ	(STATS_COL + 7) * 4	; медаль справа от названия сложности: x спрайта (0 - левый край бордюра)
-MEDAL_Y			equ	32 + ROW_STATS * 8 - 4
-MEDAL_SPEED		equ	8		; кадров на кадр медали: 2, 4, 8, 16
 ARROW_GAP		equ	4		; пикселей между словом и стрелкой
 ARROW_SWING		equ	6		; на сколько пикселей стрелки отходят от слова и назад, 0..15
 ATTR_DIFF		equ	8 << 4		; палитра слова: номер в colours
 ATTR_STATS		equ	9 << 4		; палитра счёта
 
-SPR_ARROW		equ	ByteBack.HELP_PICS	; sprites: left arrow, right arrow, medal
-SPR_MEDAL		equ	SPR_ARROW + 2
+SPR_ARROW		equ	ByteBack.HELP_PICS	; sprites: left arrow, right arrow
 ARROW_Y			equ	32 + ROW_DIFF * 8 - 4	; у слова сложности; у кода - ниже, arrows_place
 ARROW_MIRROR		equ	%00001000	; sprite attribute 2: X mirror
-	ASSERT	SPR_MEDAL < ByteBack.SPR_POOL && ByteBack.MEDAL_FRAMES == 4
-	ASSERT	MEDAL_SPEED == 2 || MEDAL_SPEED == 4 || MEDAL_SPEED == 8 || MEDAL_SPEED == 16
+	ASSERT	SPR_ARROW + 1 < ByteBack.SPR_POOL
 	ASSERT	ARROW_SWING <= 15 && ROW_DIFF <= 23
 	ASSERT	DIFF_EASY_NODES >= 1 && DIFF_EASY_NODES < ByteBack.STEPS_MAX
 	ASSERT	DIFF_NORMAL_NODES >= 1 && DIFF_NORMAL_NODES < ByteBack.STEPS_MAX
@@ -60,26 +59,25 @@ ARROW_MIRROR		equ	%00001000	; sprite attribute 2: X mirror
 	ASSERT	DIFF_HARD_MOBS >= 1 && DIFF_HARD_MOBS <= ByteBack.BBK_MOBS
 	ASSERT	DIFF_EASY_FOODS >= 1 && DIFF_NORMAL_FOODS >= 1 && DIFF_HARD_FOODS >= 1
 	ASSERT	DIFF_EASY_LAMPS >= 1 && DIFF_NORMAL_LAMPS >= 1 && DIFF_HARD_LAMPS >= 1
+	ASSERT	DIFF_EASY_CAPS >= 1 && DIFF_NORMAL_CAPS >= 1 && DIFF_HARD_CAPS >= 1
 
 ; OUT: HL - numbers of the chosen difficulty: loops, nodes + 1, mobs, foods,
-; lamps, name. Kills A, B
+; lamps, capacitors, name. Kills A
 params:
 	ld	a,(Save.difficulty)
-	ld	b,a
 	add	a,a
 	add	a,a
-	add	a,a
-	sub	b			; DIFF_SIZE
+	add	a,a			; * DIFF_SIZE
 	ld	hl,table
 	add	hl,a
 	ret
 
-; Title: the word, the code, the arrows, the score of this difficulty.
+; Title: the word, the code, the arrows, the score and the medals of this difficulty.
 ; Kills all but IX, IY
 show:
 	ld	a,1
 	ld	(shown),a
-	nextreg	#1C,%00000010		; sprite clip index reset: all the screen, the medal is in the border
+	nextreg	#1C,%00000010		; sprite clip index reset: all the screen
 	nextreg	#19,0
 	nextreg	#19,159
 	nextreg	#19,0
@@ -96,6 +94,7 @@ show:
 	ld	(word_len),a
 	call	LevelCode.draw
 	call	arrows_place
+	call	Medals.title_show
 	jp	stats_show
 
 ; The arrows to the chosen row of the menu: the word or the code. Kills A, BC, DE, HL
@@ -128,7 +127,7 @@ arrows_place:
 	ld	(right_x),hl
 	ret
 
-; Help, the game: no word, score, arrows. Kills all but IX, IY
+; Help, the game: no word, score, arrows, medals. Kills all but IX, IY
 hide:
 	xor	a
 	ld	(shown),a
@@ -136,8 +135,7 @@ hide:
 	nextreg	#38,ByteBack.SPR_OFF
 	nextreg	#34,SPR_ARROW + 1
 	nextreg	#38,ByteBack.SPR_OFF
-	nextreg	#34,SPR_MEDAL
-	nextreg	#38,ByteBack.SPR_OFF
+	call	Medals.hide
 	ld	hl,none
 	ld	b,ROW_DIFF + Tilemap.TM_BORDER
 	ld	c,0
@@ -176,7 +174,7 @@ keys:
 	ret
 
 ; Once a frame on the title: sprites on, the arrows go away from the word and
-; back, the medal of this difficulty shines. Kills A, BC, DE, HL
+; back, the medals shine. Kills A, BC, DE, HL
 arrows:
 	ld	a,(shown)
 	or	a
@@ -205,29 +203,7 @@ arrows:
 	ld	a,SPR_ARROW + 1
 	ld	c,0
 	call	arrow
-	nextreg	#34,SPR_MEDAL
-	ld	a,(Save.difficulty)
-	ld	hl,Save.medal
-	add	hl,a
-	ld	a,(hl)
-	or	a
-	jr	nz,.medal
-	nextreg	#38,ByteBack.SPR_OFF
-	ret
-.medal:
-	nextreg	#35,low MEDAL_X
-	nextreg	#36,MEDAL_Y
-	nextreg	#37,high MEDAL_X
-	ld	a,(phase)
-	ld	e,a
-	ld	d,256 / MEDAL_SPEED
-	mul	d,e			; D = phase / MEDAL_SPEED
-	ld	a,d
-	and	ByteBack.MEDAL_FRAMES - 1
-	add	a,ByteBack.PAT_MEDAL | ByteBack.SPR_ON
-	nextreg	#38,a
-	nextreg	#39,0
-	ret
+	jp	Medals.frame
 
 ; A - sprite, HL - x, C - attribute 2. Kills A
 arrow:
@@ -446,15 +422,15 @@ percent:
 	rr	e
 	jr	percent
 
-; loops, nodes + 1 (maze.asm compares with it), mobs, foods, lamps, name
-DIFF_NAME		equ	5
-DIFF_SIZE		equ	7
+; loops, nodes + 1 (maze.asm compares with it), mobs, foods, lamps, capacitors, name
+DIFF_NAME		equ	6
+DIFF_SIZE		equ	8
 table:
-	db	DIFF_EASY_LOOPS, DIFF_EASY_NODES + 1, DIFF_EASY_MOBS, DIFF_EASY_FOODS, DIFF_EASY_LAMPS
+	db	DIFF_EASY_LOOPS, DIFF_EASY_NODES + 1, DIFF_EASY_MOBS, DIFF_EASY_FOODS, DIFF_EASY_LAMPS, DIFF_EASY_CAPS
 	dw	txt_easy
-	db	DIFF_NORMAL_LOOPS, DIFF_NORMAL_NODES + 1, DIFF_NORMAL_MOBS, DIFF_NORMAL_FOODS, DIFF_NORMAL_LAMPS
+	db	DIFF_NORMAL_LOOPS, DIFF_NORMAL_NODES + 1, DIFF_NORMAL_MOBS, DIFF_NORMAL_FOODS, DIFF_NORMAL_LAMPS, DIFF_NORMAL_CAPS
 	dw	txt_normal
-	db	DIFF_HARD_LOOPS, DIFF_HARD_NODES + 1, DIFF_HARD_MOBS, DIFF_HARD_FOODS, DIFF_HARD_LAMPS
+	db	DIFF_HARD_LOOPS, DIFF_HARD_NODES + 1, DIFF_HARD_MOBS, DIFF_HARD_FOODS, DIFF_HARD_LAMPS, DIFF_HARD_CAPS
 	dw	txt_hard
 	ASSERT	$ - table == DIFFS * DIFF_SIZE
 

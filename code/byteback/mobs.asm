@@ -142,7 +142,10 @@ mobs_frame:
 	ld	a,(ix + MOB_ON)
 	or	a
 	jp	z,.next
+	ld	a,(Capacitor.frozen)
+	or	a
 	ld	a,(ix + MOB_LEFT)
+	jr	nz,.place		; stands where it is
 	or	a
 	jr	nz,.walk
 	call	mob_choose
@@ -211,6 +214,9 @@ mobs_frame:
 	ld	a,(fight_left)
 	or	a
 	jr	nz,.far			; one at a time
+	ld	a,(Capacitor.frozen)
+	or	a
+	jr	nz,.far			; the hero walks through it
 	push	hl
 	push	bc
 	call	fight_start
@@ -228,6 +234,9 @@ mobs_frame:
 	call	fight_place
 	jr	z,.next			; fight_look shows this one
 .sprite:
+	ld	a,(Capacitor.pic)
+	or	a
+	jr	nz,.calm		; frozen
 	ld	a,(anim_mob + ANIM_PAT)
 	bit	MOB_HUNT_BIT,(ix + MOB_ON)
 	jr	z,.calm

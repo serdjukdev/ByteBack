@@ -399,6 +399,7 @@ over:
 	halt
 	call	Sound.frame
 	call	ByteBack.fx_mix
+	call	Medals.frame
 	jp	Input.scan
 	ASSERT	Input.ACT_LEFT == 1 && Input.ACT_RIGHT == 2 && Input.ACT_UP == 4	; bit n,r
 

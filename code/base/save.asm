@@ -56,7 +56,7 @@ OLD_SIZE	equ	$ - data
 best:		ds	3 * 2		; frames of the quickest win, 0 = none yet
 streak:		ds	3 * 2		; wins in a row now
 streak_best:	ds	3 * 2		; the longest row
-medal:		ds	3		; 1 = won without a fight with the soldering iron
+medal:		ds	3		; bits, medals.asm: 0 no iron, 1 no lamps, 2 no batteries, 3 quick
 SAVE_SIZE	equ	$ - data
 	ASSERT	Difficulty.DIFFS == 3
 

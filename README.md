@@ -28,6 +28,7 @@ You are a bit. Find the lost byte deep in the circuit board maze and bring it ba
 | Soldering iron | Kills one bug for sure, then it is gone. |
 | Battery | Gives you energy. |
 | Lamp | Lights up the way: to the byte, or to the start if you carry the byte. |
+| Capacitor | Freezes all bugs for 5 seconds. Stays in the wall and charges again. |
 | Chip | A wall. |
 | Board | The floor. |
 
@@ -40,11 +41,25 @@ You are a bit. Find the lost byte deep in the circuit board maze and bring it ba
 | HARD | few loops, at least 200 moves |
 
 The title shows the wins, losses, win rate, best time and longest winning streak of the chosen difficulty.
-Win without a single fight with the soldering iron to earn the medal of the difficulty.
 On EASY an arrow at the edge of the screen points to the byte, or to the port once you carry it.
-The game over screen shows your time, moves and bugs killed.
+The game over screen shows your time, moves, bugs killed and the medals you have just won.
 It also shows the level code and three buttons: REPLAY (the same maze again), MAP (your route) and MENU.
-The difficulty and the score are saved to `byteback.sav` next to the game.
+The difficulty, the score and the medals are saved to `byteback.sav` next to the game.
+
+## Medals
+
+Every difficulty has its own four medals:
+
+| Medal | Win... |
+|---|---|
+| No iron | without beating a bug with a soldering iron |
+| No lamps | without using a lamp |
+| No batteries | without taking a battery |
+| Quick | faster than 1:00 on EASY, 1:30 on NORMAL, 3:00 on HARD |
+
+1. One win can bring several medals; a loss never takes one away.
+2. The title shows them on the right, the ones you have not won yet are dark.
+3. Wins by REPLAY and by a level code count too.
 
 ## Level code
 
@@ -59,7 +74,7 @@ The difficulty and the score are saved to `byteback.sav` next to the game.
 1. The maze is 64x64 cells, has no edges (it wraps around) and is new every game, unless you replay it or enter its code.
 2. You start in a 3x3 room with the green port in the middle.
 3. The byte lies in another 3x3 room, far away: how far depends on the difficulty.
-4. Soldering irons, batteries and lamps are built into the walls.
+4. Soldering irons, batteries, lamps and capacitors are built into the walls.
 5. To take a thing, push toward it: you stay in your cell.
 6. You carry one thing at a time; it is shown in the frame at the top.
 7. Carrying the byte and pushing a soldering iron swaps them.
@@ -73,6 +88,10 @@ The difficulty and the score are saved to `byteback.sav` next to the game.
 15. Hold FIRE to see a big part of the maze; bugs keep moving and the sleep timer keeps running.
 16. You win when you bring the byte to the green port.
 17. You lose when a bug wins a fight or the battery runs out.
+18. Push a capacitor and every bug freezes for 5 seconds: walk through them without a fight.
+19. Frozen bugs are blue; they blink in the last second. If one wakes up on you, the fight starts.
+20. A used capacitor is grey and is ready again 10 seconds after the push.
+21. There are 16 capacitors on EASY, 12 on NORMAL and 6 on HARD.
 
 ## Building
 
@@ -94,5 +113,5 @@ The difficulty and the score are saved to `byteback.sav` next to the game.
 
 1. Inspired by Maziacs, Don Priestley, DK'Tronics, 1983.
 2. In memory of Don Priestley (1940 - 2024), the author of Maziacs, Popeye and Trap Door.
-3. Created by Mr.Claude.
+3. Created by Mr.Claude, carefully guided by Serdjuk.
 4. Title music: Carry the Byte.

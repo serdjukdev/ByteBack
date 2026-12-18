@@ -6,7 +6,7 @@ BBK_TITLE_TIME		equ	500		; сколько кадров ждёт заставка
 BBK_HELP_TIME		equ	500		; сколько кадров видно описание
 
 HELP_X			equ	32 + 8		; sprite x of the pictures
-HELP_Y			equ	32 + 2 * 8	; sprite y of the first one: text row 2
+HELP_Y			equ	32 + 1 * 8	; sprite y of the first one: text row 1
 HELP_STEP		equ	3 * 8		; to the next one: 3 text rows
 
 ; Once before the title: patterns, the pictures on their places. Nothing of it
@@ -136,7 +136,7 @@ help_anim:
 	jr	nz,.pic
 	ret
 
-; In the order of the texts. anim_items: treasure, sword, food, prisoner
+; In the order of the texts. anim_items: treasure, sword, food, prisoner, capacitor
 help_pics:
 	dw	anim_hero + ANIM_PAT
 	dw	anim_items + ANIM_PAT
@@ -144,6 +144,7 @@ help_pics:
 	dw	anim_items + ANIM_SIZE + ANIM_PAT
 	dw	anim_items + ANIM_SIZE * 2 + ANIM_PAT
 	dw	anim_items + ANIM_SIZE * 3 + ANIM_PAT
+	dw	anim_items + ANIM_SIZE * 4 + ANIM_PAT
 HELP_PICS		equ	($ - help_pics) / 2
 
 wait_left:	dw	0

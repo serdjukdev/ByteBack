@@ -25,7 +25,9 @@ MZ_TREASURE		equ	3
 MZ_SWORD		equ	4
 MZ_FOOD			equ	5
 MZ_PRISONER		equ	6
-MZ_PATH_PIC		equ	7		; not a cell: 8x8 picture of floor + MZ_PATHS (view)
+MZ_CAP			equ	7		; capacitor: pushed, but stays (capacitor.asm)
+MZ_CAP_EMPTY		equ	8		; the same, not charged yet
+MZ_PATH_PIC		equ	9		; not a cell: 8x8 picture of floor + MZ_PATHS (view)
 MZ_TYPE			equ	#0F		; cell without the marks below
 MZ_ON_FLOOR_BIT		equ	4
 MZ_ON_FLOOR		equ	1 << MZ_ON_FLOOR_BIT	; + item: lies on the floor (treasure room), others - in a wall
@@ -55,8 +57,8 @@ build:
 	ld	(min_steps),a
 	inc	hl
 	ld	de,mob_count
-	ld	bc,3
-	ldir				; mob_count, food_count, lamp_count
+	ld	bc,4
+	ldir				; mob_count, food_count, lamp_count, cap_count
 .again:
 	call	carve
 	call	open_loops
@@ -72,7 +74,7 @@ build:
 	ld	(loops_now),a
 	jr	.again
 
-; Swords, food, prisoners into closed walls between two nodes: a passage on both sides.
+; Swords, food, prisoners, capacitors into closed walls between two nodes: a passage on both sides.
 ; Kills A, BC, DE, HL
 place_items:
 	ld	a,(mob_count)		; a sword for every monster
@@ -86,6 +88,8 @@ place_items:
 	ld	a,(lamp_count)
 	ld	b,a
 	ld	a,MZ_PRISONER
+	call	.put
+	jp	Capacitor.place		; far from each other
 ; A - MZ_*, B - how many, not 0
 .put:
 	ld	(.type + 1),a
@@ -545,7 +549,8 @@ loops_now:	db	0		; walls to open in this try
 min_steps:	db	0		; room_steps of the treasure room at least: nodes + 1
 mob_count:	db	0		; } this game, from Difficulty.table, in this order:
 food_count:	db	0		; } monsters (the rest of mobs are off), food,
-lamp_count:	db	0		; } prisoners
+lamp_count:	db	0		; } prisoners,
+cap_count:	db	0		; } capacitors
 start_node:	dw	0		; top left node of the start room (x, y)
 start_cell:	dw	0		; centre of the start room: x, y
 treasure_at:	dw	0		; where the treasure lies now; not used while he carries it

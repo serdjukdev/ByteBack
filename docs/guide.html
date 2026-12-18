@@ -98,6 +98,7 @@ pre code { background: none; padding: 0; }
 		<a href="#byteback-music">Музыка заставки и описания</a>
 		<a href="#byteback-fx">Звуки</a>
 		<a href="#byteback-diff">Сложность, счёт и сохранение</a>
+		<a href="#byteback-cap">Конденсатор</a>
 		<a href="#byteback-code">Код лабиринта и кнопки после игры</a>
 		<a href="#byteback-credit">Бегущая цветом строка внизу заставки и описания</a>
 		<a href="#byteback-title">Заменить картинку заставки</a>
@@ -137,7 +138,9 @@ pre code { background: none; padding: 0; }
 #16       3     шрифт тайлмапа, при запуске копируется в банк 5
 #17       3     путь героя за партию: байт на шаг (route.asm)
 #18-#1D   2     слой 2 карты пути после игры
-#1E-#5F   -     свободно</pre>
+#1E-#27   2     слой 2 медалей, 320x256 (medals.asm)
+#28-#2A   3     картинки медалей: data/byteback/medals.bin
+#2B-#5F   -     свободно</pre>
 <ul class="notes">
 	<li>Номера страниц — <code>code/base/defines.asm</code>.</li>
 	<li>Код игры должен влезть в одну страницу 8K. Не влез — сборка остановится на <code>ASSERT $ &lt;= #E000</code> в <code>byteback.asm</code>.</li>
@@ -258,8 +261,14 @@ pointer_0.png  указатель на EASY, наконечник 16x16, впр�
 pointer_22.png то же, на 22,5° вверх
 pointer_45.png то же, 45°
 pointer_67.png то же, 67,5°
-pointer_90.png то же, вверх
-medal.png      медаль на заставке, 16x16, кадры в ряд (4)               MEDAL_SPEED</pre>
+pointer_90.png то же, вверх</pre>
+<p><b>Медали</b> — <code>assets/byteback/medals/</code>, PNG 160x32: пять картинок 32x32 в ряд, любые цвета, прозрачность</p>
+<pre>iron.png       без драк с паяльником
+lamp.png       без лампочек
+battery.png    без батареек
+time.png       на скорость
+картинки 1-4   блеск, первая — когда не блестит
+картинка 5     тёмная, медаль ещё не получена</pre>
 <p><b>Обзор</b> (держишь FIRE) — <code>assets/byteback/view/</code>, PNG 8x8</p>
 <pre>wall, floor, start, byte, iron, battery, lamp   клетки, цвета Спектрума
 hero, bug                                       спрайты, кадры в ряд: 16x8 — два     SPEED_VIEW</pre>
@@ -346,7 +355,11 @@ hero, bug                                       спрайты, кадры в р
 	<li>Как далеко стрелки отходят — <code>ARROW_SWING</code>, зазор до слова — <code>ARROW_GAP</code>, в пикселях.</li>
 	<li>Цвета слова и счёта — <code>colours</code> в <code>difficulty.asm</code>, строки 8 и 9 списка.</li>
 	<li>Счёт у каждой сложности свой.</li>
-	<li>Медаль — за победу без единой драки с паяльником: блестит справа от названия сложности, своя у каждой. Картинка — <code>assets/byteback/sprites/medal.png</code>, 4 кадра; место — <code>MEDAL_X</code>, <code>MEDAL_Y</code>, скорость — <code>MEDAL_SPEED</code> в <code>difficulty.asm</code>.</li>
+	<li>Медали — <code>code/byteback/medals.asm</code>, у каждой сложности свои четыре: без драк с паяльником, без лампочек, без батареек, на скорость.</li>
+	<li>Время для медали — <code>MEDAL_EASY_TIME</code>, <code>MEDAL_NORMAL_TIME</code>, <code>MEDAL_HARD_TIME</code>, в секундах.</li>
+	<li>На заставке они столбиком справа, на слое 2; не полученные — тёмные. Место — <code>MEDALS_X</code>, <code>MEDALS_Y</code>, шаг — <code>MEDALS_STEP</code>.</li>
+	<li>Блестят по очереди сверху вниз, скорость — <code>MEDAL_SPEED</code>.</li>
+	<li>После победы новые медали видны над текстом, с надписью <code>NEW MEDAL</code>.</li>
 	<li>Время, ходы и убитые жуки партии — <code>code/byteback/score.asm</code>; на экране конца игры они под текстом, с ряда <code>ROW_OVER_STATS</code>, и при победе и при проигрыше. Быстрее прежнего — ещё <code>NEW BEST</code>.</li>
 	<li>Энергии меньше <code>LOW_ENERGY</code>, 30% (в <code>score.asm</code>) — полоса мигает, <code>LOW_BLINK</code> кадров видна, столько же нет, и при каждом появлении тикает вторым голосом.</li>
 	<li>Жук, который охотится на героя, рисуется картинкой <code>bug_hunt.png</code>; сдался или бродит — снова <code>bug.png</code>.</li>
@@ -364,7 +377,7 @@ hero, bug                                       спрайты, кадры в р
 	<li>Где кольцо — <code>RING_L</code>, <code>RING_R</code>, <code>RING_T</code>, <code>RING_B</code> там же.</li>
 	<li>Стрелка — наконечник с вырезом сзади, смотрит из центра через своё место, 16 сторон. Картинки — <code>pointer_0.png</code>, <code>pointer_22.png</code>, <code>pointer_45.png</code>, <code>pointer_67.png</code>, <code>pointer_90.png</code> (на столько градусов вверх от «вправо»); остальные — они же, отражённые.</li>
 	<li>На EASY спрайты видны на всём экране, а жуков, уходящих из окна, прячут 24 чёрные накладки вокруг окна, как сверху.</li>
-	<li>Файл — <code>byteback.sav</code> рядом с <code>.nex</code>, 34 байта: сложность; победы, поражения; лучшее время; серия сейчас; лучшая серия; медаль — каждое для трёх сложностей. Файл в 13 байт (только счёт) тоже читается.</li>
+	<li>Файл — <code>byteback.sav</code> рядом с <code>.nex</code>, 34 байта: сложность; победы, поражения; лучшее время; серия сейчас; лучшая серия; медали (4 бита) — каждое для трёх сложностей. Файл в 13 байт (только счёт) тоже читается.</li>
 	<li>Файл читается один раз при запуске, пишется при старте игры (сложность) и сразу после её конца (счёт), до экрана с итогом.</li>
 </ol>
 <ul class="notes">
@@ -374,6 +387,17 @@ hero, bug                                       спрайты, кадры в р
 	<li>Шрифт тайлмапа делает <code>convert.bat</code> из <code>data/font/f_part_1.SpecCHR</code>: сам обводит буквы и пишет <code>data/byteback/tiles.bin</code>.</li>
 	<li>Цвет точки тайла: 0 — прозрачно, 1 — обводка (чёрная), 2 — буква.</li>
 </ul>
+</details>
+<details id="byteback-cap">
+<summary>Конденсатор</summary>
+<ol>
+	<li>Всё про него — <code>code/byteback/capacitor.asm</code>.</li>
+	<li>Сколько стоят жуки — <code>CAP_FREEZE</code>, за сколько до конца мигают — <code>CAP_WARN</code>, сколько заряжается — <code>CAP_CHARGE</code>, в кадрах.</li>
+	<li>Сколько штук — <code>DIFF_*_CAPS</code> в <code>difficulty.asm</code>, не больше <code>CAPS_MAX</code>.</li>
+	<li>Как далеко друг от друга — <code>CAP_APART</code>; не помещаются — игра сама ставит ближе.</li>
+	<li>Картинки — <code>sprites/capacitor.png</code> (4 кадра), <code>capacitor_empty.png</code>, <code>bug_frozen.png</code> (ровно 4 кадра), на карте уровня — <code>view/capacitor.png</code>.</li>
+	<li>Звук — <code>ZAP</code> в <code>make_sounds.py</code>, вспышка — <code>flash_colours</code>.</li>
+</ol>
 </details>
 <details id="byteback-code">
 <summary>Код лабиринта и кнопки после игры</summary>
