@@ -31,10 +31,12 @@ DIFF_HARD_LAMPS		equ	12
 DIFF_START		equ	1		; 0 easy, 1 normal, 2 hard: пока нет файла сохранения
 DIFFS			equ	3
 
-ROW_DIFF		equ	10		; ряд ULA 0..23: слово сложности, 40 знаков в ряду
-ROW_STATS		equ	12		; ряд ULA 1..20: первая строка счёта; узкие буквы, 80 знаков в ряду
+ROW_DIFF		equ	9		; ряд ULA 0..23: слово сложности, 40 знаков в ряду
+ROW_STATS		equ	14		; ряд ULA 1..20: первая строка счёта; узкие буквы, 80 знаков в ряду
 STATS_COL		equ	0		; столбец счёта из 80: 0 - левый край тайлмапа (на бордюре), 8 - левый край картинки
 STATS_ROWS		equ	6		; строк счёта: сложность, победы, поражения, процент, лучшее время, лучшая серия
+STATS_WIDTH		equ	16		; ширина счёта, знаков из 80: самая длинная строка + 1 или больше
+	ASSERT	STATS_COL + STATS_WIDTH <= 80
 MEDAL_X			equ	(STATS_COL + 7) * 4	; медаль справа от названия сложности: x спрайта (0 - левый край бордюра)
 MEDAL_Y			equ	32 + ROW_STATS * 8 - 4
 MEDAL_SPEED		equ	8		; кадров на кадр медали: 2, 4, 8, 16
@@ -45,7 +47,7 @@ ATTR_STATS		equ	9 << 4		; палитра счёта
 
 SPR_ARROW		equ	ByteBack.HELP_PICS	; sprites: left arrow, right arrow, medal
 SPR_MEDAL		equ	SPR_ARROW + 2
-ARROW_Y			equ	32 + ROW_DIFF * 8 - 4
+ARROW_Y			equ	32 + ROW_DIFF * 8 - 4	; у слова сложности; у кода - ниже, arrows_place
 ARROW_MIRROR		equ	%00001000	; sprite attribute 2: X mirror
 	ASSERT	SPR_MEDAL < ByteBack.SPR_POOL && ByteBack.MEDAL_FRAMES == 4
 	ASSERT	MEDAL_SPEED == 2 || MEDAL_SPEED == 4 || MEDAL_SPEED == 8 || MEDAL_SPEED == 16
@@ -72,7 +74,7 @@ params:
 	add	hl,a
 	ret
 
-; Title: the word, the arrows by it, the score of this difficulty.
+; Title: the word, the code, the arrows, the score of this difficulty.
 ; Kills all but IX, IY
 show:
 	ld	a,1
@@ -91,7 +93,24 @@ show:
 	ld	b,ROW_DIFF + Tilemap.TM_BORDER
 	ld	c,ATTR_DIFF
 	call	Tilemap.print40
+	ld	(word_len),a
+	call	LevelCode.draw
+	call	arrows_place
+	jp	stats_show
+
+; The arrows to the chosen row of the menu: the word or the code. Kills A, BC, DE, HL
+arrows_place:
+	ld	a,(LevelCode.row)
+	or	a
+	ld	a,(word_len)
+	ld	c,ARROW_Y
+	jr	z,.set
+	ld	a,LevelCode.ROW_LEN
+	ld	c,ARROW_Y + (LevelCode.ROW_CODE - ROW_DIFF) * 8
+.set:
 	ld	b,a			; length
+	ld	a,c
+	ld	(arrow_y),a
 	ld	a,32
 	sub	b
 	srl	a
@@ -107,7 +126,7 @@ show:
 	add	hl,de
 	add	hl,16 + ARROW_GAP * 2
 	ld	(right_x),hl
-	jp	stats_show
+	ret
 
 ; Help, the game: no word, score, arrows. Kills all but IX, IY
 hide:
@@ -123,9 +142,10 @@ hide:
 	ld	b,ROW_DIFF + Tilemap.TM_BORDER
 	ld	c,0
 	call	Tilemap.print40
+	call	LevelCode.hide
 	jp	Tilemap.wipe80
 
-; On the title, after Input.scan: left / right - the next difficulty, in a ring.
+; On the title, the row of the difficulty: left / right - the next difficulty, in a ring.
 ; OUT: NZ - changed. Kills all but IX, IY
 keys:
 	ld	a,(shown)
@@ -214,7 +234,8 @@ arrow:
 	nextreg	#34,a
 	ld	a,l
 	nextreg	#35,a
-	nextreg	#36,ARROW_Y
+	ld	a,(arrow_y)
+	nextreg	#36,a
 	ld	a,h
 	and	1
 	or	c
@@ -227,7 +248,6 @@ arrow:
 ; won of all in per cent, the quickest win, the longest row of wins.
 ; Kills all but IX, IY
 stats_show:
-	call	Tilemap.wipe80
 	call	params
 	add	hl,DIFF_NAME
 	ld	a,(hl)
@@ -466,7 +486,9 @@ swing:
 
 shown:		db	0		; 1: the title is seen, keys and arrows work
 phase:		db	0
-left_x:		dw	0		; sprite x of the arrows next to the word
+word_len:	db	0		; chars of the difficulty word
+arrow_y:	db	0		; sprite y of the arrows
+left_x:		dw	0		; sprite x of the arrows next to the row
 right_x:	dw	0
 lead:		db	0		; number: a digit was written
 won:		dw	0

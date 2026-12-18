@@ -43,6 +43,7 @@ START_PROG:	equ	#8100
 		include	"byteback/score.asm"
 		include	"byteback/pointer.asm"
 		include	"byteback/route.asm"
+		include	"byteback/level_code.asm"
 		display	"end code: ",/A,$
 		ASSERT	$ <= #C000
 

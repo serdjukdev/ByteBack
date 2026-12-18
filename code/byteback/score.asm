@@ -13,7 +13,7 @@ BEST_AT			equ	ROW_OVER_STATS * 256 + 3 * 256 + BEST_ATTR
 LOW_ENERGY		equ	67		; энергия меньше этой (полная - 224, 67 - 30%): полоса мигает и тикает
 LOW_BLINK		equ	16		; кадров полоса видна, столько же нет; 2, 4, 8, 16, 32
 	ASSERT	(LOW_BLINK & (LOW_BLINK - 1)) == 0
-	ASSERT	ROW_OVER_STATS + 3 < 20	; above PRESS FIRE (title.asm ROW_OVER_PRESS)
+	ASSERT	ROW_OVER_STATS + 3 < LevelCode.ROW_OVER_CODE
 
 ; New game: all from zero, voice 2 silent, the log empty, the pointer of EASY
 ; ready. Kills A, BC, DE, HL

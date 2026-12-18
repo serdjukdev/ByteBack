@@ -3,9 +3,9 @@
 ; taken. The map: all 64 x 64 cells, CELL_PX px each, the start in the
 ; middle, legend on the right; the hero's dot on the route. Fights are marked
 ; on the hero's cell, things taken - on their wall cell. The route grows by
-; itself; LEFT / RIGHT - the player walks it back and forth. How many times
-; each cell was walked: COUNTS in the maze page, so going back wipes only what
-; was not walked before. Lies with the launcher code:
+; itself; LEFT / RIGHT - the player walks it back and forth. Going back wipes
+; a cell only at the step that came to it first (LOG_FIRST), however many times
+; it was walked. Lies with the launcher code:
 ; Score calls reset, begin, log; run calls show after the text of the end.
 
 	module	Route
@@ -15,10 +15,11 @@ LOG_SIZE		equ	#2000		; entries; more are not written
 LOG_IRON		equ	4		; a fight won with the soldering iron
 LOG_HANDS		equ	5		; won bare-handed
 LOG_TAKE		equ	6		; 6..21: took a thing, + kind * 4 + DIR_* from the hero; kind: iron, battery, lamp, byte (FX_TAKE..)
-	ASSERT	ByteBack.FX_FOOD == ByteBack.FX_TAKE + 1 && LOG_TAKE + 16 <= 256
+LOG_FIRST_BIT		equ	7		; + a step, set by the map: the first time in its cell
+	ASSERT	ByteBack.FX_FOOD == ByteBack.FX_TAKE + 1 && LOG_TAKE + 16 <= 1 << LOG_FIRST_BIT
 	ASSERT	ByteBack.FX_LAMP == ByteBack.FX_TAKE + 2 && ByteBack.FX_BYTE == ByteBack.FX_TAKE + 3
-COUNTS			equ	ByteBack.BBK_STEPS	; 64 * 64, BBK_MAP_PAGE: free after the game
-	ASSERT	COUNTS + 64 * 64 <= #8000
+WALKED			equ	ByteBack.BBK_STEPS	; 64 * 64, 1 - the route is on the cell; BBK_MAP_PAGE: free after the game
+	ASSERT	WALKED + 64 * 64 <= #8000
 
 L2_PAGE			equ	ROUTE_L2_PAGE	; 6 pages: layer 2, 256 x 192
 	ASSERT	L2_PAGE % 2 == 0
@@ -63,8 +64,34 @@ begin:
 	ld	(byte_home),hl
 	ret
 
-; A - entry: into the log, if there is room. Slot 3 = BBK_MAP_PAGE. Kills DE, HL
+; A - entry: into the log, if there is room. Swapped the iron and the byte and
+; at once back, on the same side: nothing changed, the first swap leaves the
+; log - swapping on the spot never fills it. Slot 3 = BBK_MAP_PAGE. Kills DE, HL
 log:
+	cp	LOG_TAKE
+	jr	c,.put
+	push	af
+	ld	hl,(len)
+	ld	a,h
+	or	l
+	jr	z,.new
+	dec	hl
+	push	hl
+	call	entry			; A - the last one
+	pop	hl
+	cp	LOG_TAKE
+	jr	c,.new
+	pop	de			; D - the new one
+	push	de
+	xor	d
+	and	3			; the side: low 2 bits of both
+	jr	nz,.new
+	ld	(len),hl		; the last one is undone
+	pop	af
+	ret
+.new:
+	pop	af
+.put:
 	ld	hl,(len)
 	ld	de,LOG_SIZE
 	or	a
@@ -176,9 +203,9 @@ show:
 	ld	hl,txt_fire
 	ld	de,FIRE_Y * 256 + TEXT_X
 	call	text
-	nextreg	SLOT_3,BBK_MAP_PAGE	; COUNTS
-	ld	hl,COUNTS
-	ld	de,COUNTS + 1
+	nextreg	SLOT_3,BBK_MAP_PAGE	; WALKED
+	ld	hl,WALKED
+	ld	de,WALKED + 1
 	ld	bc,64 * 64 - 1
 	ld	(hl),0
 	ldir
@@ -188,8 +215,8 @@ show:
 	call	plot
 	ld	hl,(ByteBack.start_cell)
 	ld	(pos),hl
-	call	count_pos
-	inc	(hl)
+	call	walk_pos
+	ld	(hl),1
 	ld	hl,(len)		; by itself: len / 2^ROUTE_SHIFT + 1 a frame
 	add	hl,hl
 	ld	a,h
@@ -362,13 +389,24 @@ step:
 	ld	(done),hl
 	dec	hl
 	call	entry
+	and	(1 << LOG_FIRST_BIT) - 1
 	cp	LOG_IRON
 	jr	nc,.event
 	ld	hl,(pos)
 	call	go
 	ld	(pos),hl
-	call	count_pos
+	call	walk_pos
+	ld	a,(hl)
+	or	a
+	jr	nz,.walked
 	inc	(hl)
+	ld	hl,(done)		; the first time here: noted in the entry
+	ld	de,LOG_ADDR - 1
+	add	hl,de
+	nextreg	SLOT_3,LOG_PAGE
+	set	LOG_FIRST_BIT,(hl)
+	nextreg	SLOT_3,BBK_MAP_PAGE
+.walked:
 	ld	hl,(pos)
 	call	to_map
 	call	peek
@@ -407,7 +445,7 @@ step:
 	or	a
 	ret
 
-; One entry back: a step - its cell wiped if not walked before, a fight or a
+; One entry back: a step - its cell wiped if it was the first time there, a fight or a
 ; thing - its mark wiped. Slot 3 = BBK_MAP_PAGE. OUT: CF = 1 - it was at the start.
 ; Kills all but IY
 back:
@@ -426,13 +464,17 @@ back:
 	dec	hl
 	ld	(done),hl
 	call	entry
+	bit	LOG_FIRST_BIT,a
+	jr	z,.known
+	and	(1 << LOG_FIRST_BIT) - 1
+	push	af
+	call	walk_pos
+	ld	(hl),0
+	call	fix_pos			; not walked before
+	pop	af
+.known:
 	cp	LOG_IRON
 	jr	nc,.event
-	push	af
-	call	count_pos
-	dec	(hl)
-	call	z,fix_pos		; not walked before
-	pop	af
 	xor	2			; the way back
 	ld	hl,(pos)
 	call	go
@@ -491,7 +533,7 @@ fix_cell:
 	call	.is
 	jr	z,.put
 	ld	hl,(.cell)
-	call	count_at
+	call	walk_at
 	ld	a,(hl)
 	or	a
 	ld	a,C_PATH
@@ -508,11 +550,11 @@ fix_cell:
 .cell:	dw	0
 .else:	db	0
 
-; OUT: HL - COUNTS of (pos). Kills A
-count_pos:
+; OUT: HL - WALKED of (pos). Kills A
+walk_pos:
 	ld	hl,(pos)
-; HL - cell: L - x, H - y. OUT: HL - its COUNTS. Kills A
-count_at:
+; HL - cell: L - x, H - y. OUT: HL - its WALKED. Kills A
+walk_at:
 	ld	a,h
 	rrca
 	rrca
@@ -522,7 +564,7 @@ count_at:
 	ld	a,h
 	srl	a
 	srl	a
-	add	a,high COUNTS
+	add	a,high WALKED
 	ld	h,a
 	ret
 

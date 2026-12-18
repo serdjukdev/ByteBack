@@ -27,7 +27,6 @@ FLASH_BIT		equ	128		; attribute: flash
 ROW_PRESS		equ	7		; text rows
 ROW_OVER		equ	9
 ROW_OVER_2		equ	12
-ROW_OVER_PRESS		equ	20
 ROW_CREDIT		equ	23		; title and help
 BBK_CREDIT_TIME		equ	125		; сколько кадров виден один текст нижней строки (50 = 1 секунда), 1..255
 CREDIT_AT		equ	Tilemap.TM_ADDR + Tilemap.TM_MAP40 + ((ROW_CREDIT + Tilemap.TM_BORDER) * 40 + Tilemap.TM_BORDER) * 2
@@ -132,7 +131,8 @@ title:
 	nextreg	SLOT_7,BBK_PIC_PAGE + 1	; fx.asm, till the end of the game
 	ret
 
-; The game is over: what happened, waits for FIRE. OUT: interrupts on.
+; The game is over: what happened, the code of the maze, the buttons.
+; OUT: A - LevelCode.BTN_*, interrupts on.
 ; Kills all but IY
 over_show:
 	call	text_screen
@@ -151,29 +151,7 @@ over_show:
 	ld	bc,ROW_OVER_2 * 256 + INK_CYAN + BRIGHT
 	call	print			; the second line lies after the first
 	call	Score.over_text
-	ld	hl,txt_press
-	ld	bc,ROW_OVER_PRESS * 256 + INK_WHITE + BRIGHT + FLASH_BIT
-	call	print
-; falls into wait_fire
-
-; Till FIRE is pressed and released; sounds go on. OUT: interrupts on. Kills all but IY
-wait_fire:
-	ei
-.frame:
-	halt
-	call	Sound.frame
-	call	fx_mix
-	call	fire_pressed
-	jr	z,.frame
-.release:				; or the view opens at once
-	halt
-	call	Sound.frame
-	call	fx_mix
-	call	Input.scan
-	ld	a,(Input.state)
-	and	Input.ACT_FIRE
-	jr	nz,.release
-	ret
+	jp	LevelCode.over
 
 ; OUT: NZ - FIRE was pressed just now. Kills A, BC, HL
 fire_pressed:

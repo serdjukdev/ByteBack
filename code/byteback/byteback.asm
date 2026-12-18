@@ -5,7 +5,8 @@
 ; SLOT_2 = ULA screen (ULA_PAGE at #4000). SLOT_7 = title music (music.asm),
 ; then sounds (fx.asm).
 ; SLOT_3 = maze (BBK_MAP_PAGE); title and texts - BBK_GFX_PAGE.
-; Order: title (tape loading), maze, game, text of the result.
+; Order: title (tape loading), maze, game, text of the result; from there the
+; map of the route, the same maze again or the title.
 
 BBK_SCR			equ	#4000		; ULA screen in SLOT_2: pixels
 BBK_ATTR		equ	#5800		; its attributes
@@ -24,13 +25,14 @@ run:
 	nextreg	#4A,0			; fallback colour (paper 0 is transparent): black
 	nextreg	SLOT_2,ULA_PAGE
 	call	title
+	call	LevelCode.choose	; the seed: typed or random
+.play:
 	call	screen_off
 	nextreg	SLOT_3,BBK_MAP_PAGE
 	ld	a,BBK_PLAYING
 	ld	(result),a
 	call	field_clip
 	call	sprites_init
-	call	rnd_init
 	call	new_maze		; interrupts on
 .loop:
 	halt
@@ -52,11 +54,26 @@ run:
 .over:
 	ld	a,(result)
 	call	Score.finish		; the score, before over_show shows NEW BEST
-	call	over_show
-	call	Route.show		; the map of the route
 	di
 	call	Sound.stop		; the file is written with the ROM in slots 0-1
-	call	Save.write
+	call	Save.write		; before the result is seen: switched off there, nothing is lost
+	ei
+.result:
+	call	over_show
+	cp	LevelCode.BTN_MAP
+	jr	z,.map
+	cp	LevelCode.BTN_MENU
+	jr	z,.menu
+	di				; REPLAY: the same seed, no title
+	call	Sound.stop
+	call	Layers.off
+	call	LevelCode.again
+	jp	.play
+.map:
+	call	Route.show		; the map of the route
+	jr	.result
+.menu:
+	di				; the launcher stops the sound
 	ld	a,(result)
 	ret
 

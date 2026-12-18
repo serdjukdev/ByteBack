@@ -94,28 +94,68 @@ off:
 	nextreg	#6B,0
 	ret
 
-; B - row 0..31 (of 40 columns), C - attribute, HL - text, 0 at the end: the
-; row is wiped, the text in the middle of the ULA columns.
+; B - row 0..31 (of 40 columns), C - attribute, HL - text, 0 at the end: in the
+; middle of the ULA columns, the rest of the row empty. Every cell is written
+; once, at once what it will be: no flicker.
 ; OUT: A - length of the text. Kills BC, DE, HL
 print40:
 	push	hl
 	ld	d,b
 	ld	e,40 * 2
 	mul	d,e
-	ld	hl,TM_ADDR + TM_MAP40
-	add	hl,de
-	ld	b,40
-	call	wipe
+	add	de,TM_ADDR + TM_MAP40
 	pop	hl
-	push	de
 	call	length
-	pop	de			; DE - the row
 	push	af
 	neg
 	add	a,32
 	srl	a
 	add	a,TM_BORDER
-	jr	print_at
+	ld	b,40
+; A - empty cells before the text, B - all cells, DE - the first one, HL - text,
+; shorter than the rest of them, C - attribute, length on the stack
+line:
+	nextreg	SLOT_2,TM_PAGE
+	or	a
+	jr	z,.char
+	push	bc
+	push	af
+	ld	b,a
+	xor	a
+.before:
+	ld	(de),a
+	inc	de
+	ld	(de),a
+	inc	de
+	djnz	.before
+	pop	af
+	pop	bc
+	neg
+	add	a,b
+	ld	b,a			; cells left
+.char:
+	ld	a,(hl)
+	or	a
+	jr	z,.after
+	inc	hl
+	sub	32
+	ld	(de),a
+	inc	de
+	ld	a,c
+	ld	(de),a
+	inc	de
+	djnz	.char
+	jr	.end
+.after:					; A = 0
+	ld	(de),a
+	inc	de
+	ld	(de),a
+	inc	de
+	djnz	.after
+.end:
+	nextreg	SLOT_2,ULA_PAGE
+	pop	af
+	ret
 
 ; All TM_ROWS80 rows of 80 columns empty. Kills A, BC, DE, HL
 wipe80:
@@ -128,59 +168,24 @@ wipe80:
 	nextreg	SLOT_2,ULA_PAGE
 	ret
 
-; B - row of the 80 ones (0..TM_ROWS80 - 1), E - column 0..79, C - attribute,
-; HL - text, 0 at the end; the row is not wiped. OUT: A - length of the text.
-; Kills BC, DE, HL
+; B - row of the 80 ones (0..TM_ROWS80 - 1), E - column, C - attribute, HL -
+; text, 0 at the end: Difficulty.STATS_WIDTH cells, empty after the text.
+; OUT: A - length of the text. Kills BC, DE, HL
 print80:
 	push	hl
-	ld	l,e
+	ld	a,e
 	ld	d,b
 	ld	e,80 * 2
 	mul	d,e
 	add	de,TM_ADDR + TM_AT80
-	ld	a,l			; column
-	pop	hl
-	push	af
-	call	length
-	ld	b,a
-	pop	af
-	push	bc			; length: A after pop af
-; A - column, DE - row, HL - text, C - attribute, length on the stack
-print_at:
 	add	a,a
 	add	de,a
-	nextreg	SLOT_2,TM_PAGE
-.char:
-	ld	a,(hl)
-	inc	hl
-	or	a
-	jr	z,.end
-	sub	32
-	ld	(de),a
-	inc	de
-	ld	a,c
-	ld	(de),a
-	inc	de
-	jr	.char
-.end:
-	nextreg	SLOT_2,ULA_PAGE
-	pop	af
-	ret
-
-; HL - place, B - chars: empty. OUT: DE - the place. Kills A, B, HL
-wipe:
-	nextreg	SLOT_2,TM_PAGE
-	ld	d,h
-	ld	e,l
+	pop	hl
+	call	length
+	push	af
 	xor	a
-.char:
-	ld	(hl),a
-	inc	hl
-	ld	(hl),a
-	inc	hl
-	djnz	.char
-	nextreg	SLOT_2,ULA_PAGE
-	ret
+	ld	b,Difficulty.STATS_WIDTH
+	jr	line
 
 ; HL - text, 0 at the end. OUT: A - its length. Kills B
 length:

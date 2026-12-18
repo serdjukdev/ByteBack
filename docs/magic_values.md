@@ -32,8 +32,15 @@
 | DIFF_EASY/NORMAL/HARD_LOOPS | 60 / 40 / 20 | byteback/difficulty.asm | walls opened for loops |
 | DIFF_EASY/NORMAL/HARD_NODES | 50 / 70 / 100 | byteback/difficulty.asm | node steps from the start room to the treasure room at least, 1 node = 2 moves; min_steps = + 1 |
 | DIFF_START / DIFFS | 1 / 3 | byteback/difficulty.asm | difficulty without a save file (normal) / how many |
-| ROW_DIFF / ROW_STATS | 10 / 12 | byteback/difficulty.asm | ULA rows of the difficulty word (40 columns) and the first score line (80 columns) |
+| ROW_DIFF / ROW_STATS | 9 / 14 | byteback/difficulty.asm | ULA rows of the difficulty word (40 columns) and the first score line (80 columns) |
+| ROW_CODE / ROW_BUTTONS | 11 / 13 | byteback/level_code.asm | title, ULA rows on the tilemap: level code; PLAY and BACK while it is typed; above ROW_STATS |
+| ROW_OVER_CODE / ROW_OVER_BUTTONS | 20 / 22 | byteback/level_code.asm | screen of the end, ULA rows: level code; REPLAY, MAP, MENU |
+| BLINK | 16 | byteback/level_code.asm | frames the chosen char or button of the title is seen, then hidden; a power of 2, up to 64 |
+| level code | E / N / H + 5 digits | byteback/level_code.asm | difficulty and seed 1..65535; typed more - 65535, 0 - 1 |
+| MENU_* | 0 none, 1 time, 2 play | byteback/level_code.asm | LevelCode.frame: nothing, a key (time to the help anew), start |
+| BTN_* | 0 replay, 1 map, 2 menu | byteback/level_code.asm | LevelCode.over: the button pressed |
 | STATS_COL / STATS_ROWS | 0 / 6 | byteback/difficulty.asm | score column of 80 (0 = tilemap edge in the border, 8 = picture edge) / lines: name, won, lost, rate, best, streak |
+| STATS_WIDTH | 16 | byteback/difficulty.asm | cells of 80 a score line fills, empty after the text: printed with no wipe, no flicker |
 | MEDAL_X / MEDAL_Y / MEDAL_SPEED | (STATS_COL + 7) * 4 / 32 + ROW_STATS * 8 - 4 / 8 | byteback/difficulty.asm | medal sprite next to the name / frames a picture, 2..16 |
 | SPR_MEDAL | SPR_ARROW + 2 = 8 | byteback/difficulty.asm | sprite of the medal on the title; sprite clip all the screen there |
 | ROW_OVER_STATS | 15 | byteback/score.asm | game over screen: time, moves, bugs, NEW BEST rows |
@@ -127,7 +134,8 @@
 | TEXT_X / TEXT_Y / TEXT_STEP / FIRE_Y | 204 / 8 / 14 / 176 | byteback/route.asm | legend on the right, layer 2 px |
 | ROUTE_SHIFT / FAST | 7 / 255 | byteback/route.asm | entries a frame by itself: len / 2^7 + 1; after FIRE |
 | HOLD_SLOW / HOLD_FAST / HOLD_STEPS | 25 / 100 / 4 | byteback/route.asm | LEFT / RIGHT held: a step every 2nd frame, then every frame, then 4 a frame |
-| COUNTS | BBK_STEPS = #7000 | byteback/route.asm | times each cell was walked, 64 * 64, in the maze page: free after the game |
+| WALKED | BBK_STEPS = #7000 | byteback/route.asm | 1 - the route is on the cell, 64 * 64, in the maze page: free after the game |
+| LOG_FIRST_BIT | 7 | byteback/route.asm | bit of a step in the log, set by the map: the first time in its cell, going back wipes it there |
 | HEAD_SPR / HEAD_OFS | 0 / 29 | byteback/route.asm | sprite of the hero's dot (PAT_HERO_DOT, 8x8 at the top left of its pattern) / map px -> sprite px |
 | KEYS_Y | 160 | byteback/route.asm | line of "<WALK>" in the legend |
 | C_* | #49 #1C #F4 #1F #FC #E7 #93 #9C #FF #E0 #FF | byteback/route.asm | wall, start, byte, path, fight iron, fight hands, took iron (C_T_IRON), battery (C_T_FOOD), lamp (C_T_LAMP), lost, text; RRRGGGBB, not #E3 |

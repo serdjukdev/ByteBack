@@ -43,7 +43,8 @@ BACK_FIRST		equ	5		; first node: carving ends here
 STEPS_NONE		equ	#FF
 STEPS_MAX		equ	#FE		; steps stop growing here
 
-; New maze. rnd_init before. OUT: start_cell, treasure_at, treasure_steps.
+; New maze by (seed): the same seed and difficulty - the same maze, things and
+; places of the mobs, so nothing else may call rnd before mobs_place. OUT: start_cell, treasure_at, treasure_steps.
 ; No place for the treasure: again with fewer loops. Kills all but IX, IY
 build:
 	call	Difficulty.params

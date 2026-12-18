@@ -14,6 +14,7 @@ You are a bit. Find the lost byte deep in the circuit board maze and bring it ba
 |---|---|
 | W / A / S / D | up / left / down / right |
 | Space | FIRE: start the game, hold to see the map |
+| W / S on the title | difficulty or level code |
 | A / D on the title | choose the difficulty |
 | Joystick | port 1 (MD mode), button B is FIRE |
 
@@ -42,11 +43,20 @@ The title shows the wins, losses, win rate, best time and longest winning streak
 Win without a single fight with the soldering iron to earn the medal of the difficulty.
 On EASY an arrow at the edge of the screen points to the byte, or to the port once you carry it.
 The game over screen shows your time, moves and bugs killed.
+It also shows the level code and three buttons: REPLAY (the same maze again), MAP (your route) and MENU.
 The difficulty and the score are saved to `byteback.sav` next to the game.
+
+## Level code
+
+1. Every maze has a code, for example `E04217`: the letter is the difficulty (E, N, H), the digits are the maze.
+2. Give the code to a friend to play the same maze with the same things and bugs at the start.
+3. On the title choose LEVEL CODE and press FIRE.
+4. Up / down changes a character, left / right or FIRE moves on, then choose PLAY or BACK.
+5. The same version of the game is needed on both sides.
 
 ## Rules
 
-1. The maze is 64x64 cells, has no edges (it wraps around) and is new every game.
+1. The maze is 64x64 cells, has no edges (it wraps around) and is new every game, unless you replay it or enter its code.
 2. You start in a 3x3 room with the green port in the middle.
 3. The byte lies in another 3x3 room, far away: how far depends on the difficulty.
 4. Soldering irons, batteries and lamps are built into the walls.

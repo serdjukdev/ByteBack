@@ -376,6 +376,7 @@ def pages():
       <tr><td>Walk</td><td>W A S D</td><td>Directions</td></tr>
       <tr><td>Take an item</td><td>Push towards it</td><td>Push towards it</td></tr>
       <tr><td>Look at the map</td><td>Hold Space</td><td>Hold Fire</td></tr>
+      <tr><td>Difficulty or level code (title)</td><td>W / S</td><td>Up / Down</td></tr>
       <tr><td>Choose difficulty (title)</td><td>A / D</td><td>Left / Right</td></tr>
       <tr><td>Start the game</td><td>Space</td><td>Fire</td></tr>
     </tbody>
@@ -529,7 +530,7 @@ def pages():
 <div class="page" style="--acc:#6c4cf5">
   <div class="kicker">Three ways to play</div><div class="bar"></div>
   <h2>Difficulty</h2>
-  <p class="lead">Pick it on the title screen with left and right. The game remembers your choice. The maze is new every game:
+  <p class="lead">Pick it on the title screen with left and right. The game remembers your choice. The maze is new every game, unless you enter a level code:
   64&times;64 cells with no edges &mdash; walk off one side and you come back on the other.</p>
   <table>
     <thead><tr><th></th><th class="c">EASY</th><th class="c">NORMAL</th><th class="c">HARD</th></tr></thead>
@@ -545,6 +546,9 @@ def pages():
       <div class="tile" style="display:inline-flex;width:auto;padding:2mm 3mm;gap:2mm">{''.join(tag(png(f"sprites/pointer_{a}.png"), 2) for a in ("0", "22", "45", "67", "90"))}</div>
     </div>
   </div>
+  <h3>Level code</h3>
+  <p>Every maze has a code, like <b>E04217</b>: the difficulty letter and the number of the maze. The end screen shows it. Give it to a friend: on the title pick LEVEL CODE, press Fire,
+  set it with the directions, then PLAY. Same maze, same items, same bugs at the start.</p>
   {foot(7)}
 </div>""")
 
@@ -566,12 +570,13 @@ def pages():
     The medal shines next to the difficulty name on the title screen.</p></div>
   </div>
   <h3>After the game</h3>
-  <p>The end screen shows your time, your moves and the bugs you beat, in a win and in a loss. A new best time flashes <b>NEW BEST</b>.</p>
+  <p>The end screen shows your time, your moves and the bugs you beat, in a win and in a loss. A new best time flashes <b>NEW BEST</b>.
+  Then choose: <b>REPLAY</b> &mdash; the same maze again, <b>MAP</b> &mdash; your route, <b>MENU</b> &mdash; the title.</p>
   <div style="display:grid;grid-template-columns:auto 1fr;gap:6mm;align-items:center;margin-top:3mm">
     <div class="shot">{tag(route_scene(), 2, w=50)}</div>
-    <div><p>Press Fire for the map of your game: the whole maze, and your route growing step by step, just as you walked it.
+    <div><p>MAP is the map of your game: the whole maze, and your route growing step by step, just as you walked it.
     The map says it too: <b>&lt;WALK&gt;</b> &mdash; hold left or right to walk the route back and forth yourself.
-    Fire shows all of it at once; Fire at the end goes back to the title.</p>
+    Fire shows all of it at once; Fire at the end goes back to the buttons.</p>
     <div style="background:#15171f;border-radius:3mm;padding:2.5mm 3.5mm;margin-top:2mm;display:grid;grid-template-columns:auto 1fr auto 1fr;column-gap:3mm;row-gap:1mm;font-size:8.3pt">
       <b style="color:#1c9c3c;font-family:Consolas,monospace;letter-spacing:.5px">START</b><span style="color:#d8dbe4">where you started, the port</span>
       <b style="color:#f4a000;font-family:Consolas,monospace;letter-spacing:.5px">BYTE</b><span style="color:#d8dbe4">where the byte lay at the start</span>

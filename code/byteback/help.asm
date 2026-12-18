@@ -66,17 +66,19 @@ help:
 	ld	hl,BBK_HELP_TIME
 ; falls into wait_time
 
-; HL - frames. OUT: NZ - FIRE was pressed and released, Z - time is over.
+; HL - frames. OUT: NZ - play (help: FIRE), the button is released, Z - time is over.
 ; Interrupts on. Kills all but IY
 wait_time:
 	ld	(wait_left),hl
 .frame:
 	call	music_tick
 	call	credit_show
-	call	fire_pressed
-	jr	nz,.release
-	call	Difficulty.keys		; title: another difficulty - the time anew
+	call	Input.scan
+	call	LevelCode.frame		; the menu of the title; help - FIRE only
+	or	a			; MENU_NONE
 	jr	z,.count
+	dec	a
+	jr	nz,.release		; MENU_PLAY
 	ld	hl,BBK_TITLE_TIME
 	ld	(wait_left),hl
 .count:
