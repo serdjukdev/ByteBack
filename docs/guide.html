@@ -446,12 +446,13 @@ hero, bug                                       спрайты, кадры в р
 <summary>Буклет для игрока (PDF)</summary>
 <ol>
 	<li>Буклет собирается сам при Ctrl+Shift+B. Отдельно — <code>python assets/byteback/booklet.py</code>.</li>
-	<li>Готовый буклет — <code>docs/booklet.pdf</code>: A4, 8 страниц, английский. <code>--out файл.pdf</code> кладёт ещё копию туда.</li>
+	<li>Готовый буклет — <code>docs/booklet.pdf</code>: A4, 10 страниц, английский. <code>--out файл.pdf</code> кладёт ещё копию туда.</li>
 </ol>
 <ul class="notes">
 	<li>Нужны Pillow и Chrome или Edge: скрипт печатает в PDF через браузер без окна.</li>
 	<li>Числа скрипт берёт из <code>equ</code> в <code>code/byteback/*.asm</code>: поменял число в коде — запусти скрипт заново.</li>
 	<li>Картинки — из <code>assets/byteback/</code>: спрайты, клетки, обзор, заставка.</li>
+	<li>Картинки для <code>README.md</code> тот же скрипт кладёт в <code>docs/img/</code>.</li>
 	<li>Тексты буклета — в самом <code>booklet.py</code>; правило поменялось — поправить и текст там.</li>
 	<li><code>python booklet.py --html</code> кладёт рядом ещё <code>booklet.html</code>, чтобы посмотреть вёрстку в браузере.</li>
 </ul>

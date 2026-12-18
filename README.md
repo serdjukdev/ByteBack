@@ -3,10 +3,18 @@
 A maze game for the ZX Spectrum Next, written in Z80N assembly.
 Inspired by **Maziacs** (1983, DK'Tronics) by **Don Priestley**.
 
+![Title picture](docs/img/title.png)
+
+The player's guide with pictures: [docs/booklet.pdf](docs/booklet.pdf).
+
 ## Story
 
 A program failed to load from tape: one byte got lost.
 You are a bit. Find the lost byte deep in the circuit board maze and bring it back to the port.
+
+| The maze | 1. Take the byte | 2. Bring it to the port |
+|---|---|---|
+| ![Maze](docs/img/maze.png) | ![Byte](docs/img/byte.png) | ![Port](docs/img/port.png) |
 
 ## Controls
 
@@ -32,6 +40,14 @@ You are a bit. Find the lost byte deep in the circuit board maze and bring it ba
 | Chip | A wall. |
 | Board | The floor. |
 
+A capacitor has just been used, the bit walks through the frozen bugs:
+
+![Frozen bugs](docs/img/frozen.png)
+
+The map with the way lit by a lamp:
+
+![Lamp](docs/img/lamp.png)
+
 ## Difficulty
 
 | Level | Maze |
@@ -44,11 +60,16 @@ The title shows the wins, losses, win rate, best time and longest winning streak
 On EASY an arrow at the edge of the screen points to the byte, or to the port once you carry it.
 The game over screen shows your time, moves, bugs killed and the medals you have just won.
 It also shows the level code and three buttons: REPLAY (the same maze again), MAP (your route) and MENU.
+
+![Route](docs/img/route.png)
+
 The difficulty, the score and the medals are saved to `byteback.sav` next to the game.
 
 ## Medals
 
 Every difficulty has its own four medals:
+
+![Medals](docs/img/medals.png)
 
 | Medal | Win... |
 |---|---|

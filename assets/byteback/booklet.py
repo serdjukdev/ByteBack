@@ -713,7 +713,20 @@ def pages():
 </div>""")
     return P
 
+def readme_pics():
+    """the same pictures for README.md: docs/img"""
+    d = os.path.join(ROOT, "docs", "img")
+    os.makedirs(d, exist_ok=True)
+    row = Image.new("RGBA", (4 * 32 + 5 * 8, 32 + 16), (0, 0, 0, 255))
+    for i, m in enumerate(MEDALS.values()):
+        paste(row, m, 8 + i * 40, 8)
+    for name, img, k in (("title", png("title.png"), 2), ("maze", field_scene(), 2), ("byte", byte_scene(), 2),
+                         ("port", start_scene(), 2), ("frozen", freeze_scene(), 2), ("lamp", path_scene(), 3),
+                         ("route", route_scene(), 2), ("medals", row, 3)):
+        big(img, k).convert("RGB").save(os.path.join(d, name + ".png"), optimize=True)
+
 def main():
+    readme_pics()
     outs = [OUT]
     if "--out" in sys.argv:
         outs.append(os.path.abspath(sys.argv[sys.argv.index("--out") + 1]))
